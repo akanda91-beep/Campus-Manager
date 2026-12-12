@@ -1,0 +1,4757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Campus Timetable Manager</title>
+  <style>
+    :root {
+      --ios-blue: #007AFF;
+      --ios-blue-dark: #0A66C2;
+      --ios-blue-soft: #EFF6FF;
+      --ios-blue-border: #BFDBFE;
+      --bg-page: #F2F5F9;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --border-light: #E2E8F0;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --success-border: #BBF7D0;
+      --warning: #B45309;
+      --warning-soft: #FEF3C7;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Global Runtime Error Banner */
+    .global-error-bar {
+      background: var(--danger);
+      color: #FFFFFF;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 80;
+    }
+
+    .global-error-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #FFFFFF;
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Header (extra left padding so embedded preview close buttons never overlap title) */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, #0A66C2 0%, #007AFF 100%);
+      color: #FFFFFF;
+      padding: max(14px, env(safe-area-inset-top)) 14px 12px max(56px, env(safe-area-inset-left));
+      box-shadow: 0 2px 10px rgba(10, 102, 194, 0.22);
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 17.5px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .header-sub {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: #DBEAFE;
+    }
+
+    .storage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .storage-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ADE80;
+    }
+
+    .storage-dot.memory {
+      background: #FCD34D;
+    }
+
+    /* Main Content */
+    .app-main {
+      flex: 1;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 12px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ios-blue);
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .link-btn.danger {
+      color: var(--danger);
+    }
+
+    /* Buttons & iOS-Safe File Upload Overlay */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--ios-blue);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      min-height: 44px;
+      user-select: none;
+    }
+
+    .btn-primary:active {
+      background: #0062CC;
+    }
+
+    .upload-label {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-overlay-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 16px;
+      z-index: 2;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--ios-blue-soft);
+      color: var(--ios-blue);
+      border: 1px solid var(--ios-blue-border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 44px;
+    }
+
+    .btn-secondary:active {
+      background: #DBEAFE;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Inline Error Banner */
+    .error-banner {
+      margin-top: 10px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #991B1B;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .error-dismiss {
+      background: none;
+      border: none;
+      color: #991B1B;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    /* Upload Summary */
+    .summary-box {
+      margin-top: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .summary-file {
+      font-weight: 700;
+      color: #1E293B;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .summary-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .metric-valid { color: var(--success); font-weight: 700; }
+    .metric-invalid { color: var(--warning); font-weight: 700; }
+    .metric-dupes { color: var(--text-sub); font-weight: 600; }
+
+    .summary-extra {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+
+    .invalid-list {
+      margin-top: 8px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 11px;
+      color: #B91C1C;
+    }
+
+    .invalid-list p {
+      margin: 2px 0;
+    }
+
+    /* Form Controls */
+    .filters-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      min-height: 42px;
+      font-family: inherit;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--ios-blue);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+    }
+
+    .input-with-clear {
+      padding-right: 36px;
+    }
+
+    .clear-input-btn {
+      position: absolute;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: #CBD5E1;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Time Select Grid */
+    .time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .time-select-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .time-sub-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Horizontal Chip Rows */
+    .chip-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 3px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .chip-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid #E2E8F0;
+      background: #F1F5F9;
+      color: #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: var(--ios-blue);
+      border-color: var(--ios-blue);
+      color: #FFFFFF;
+    }
+
+    .chip.preset {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      color: #1D4ED8;
+      font-size: 11.5px;
+      padding: 5px 10px;
+    }
+
+    /* Segmented Control */
+    .segment-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 11px;
+      gap: 3px;
+    }
+
+    .segment-group.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .segment-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .segment-btn.active {
+      background: #FFFFFF;
+      color: var(--ios-blue);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .inline-config {
+      margin-top: 8px;
+      background: var(--ios-blue-soft);
+      border: 1px solid var(--ios-blue-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inline-config span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1E3A8A;
+    }
+
+    .small-num {
+      width: 60px;
+      text-align: center;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid #93C5FD;
+      font-weight: 700;
+      font-size: 14px;
+      background: #FFFFFF;
+      color: var(--text-main);
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      background: #CBD5E1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .ios-slider:before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 2px;
+      bottom: 2px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background: var(--ios-blue);
+    }
+
+    .ios-switch input:checked + .ios-slider:before {
+      transform: translateX(20px);
+    }
+
+    .group-info-box {
+      margin-top: 8px;
+      background: var(--ios-blue-soft);
+      border: 1px solid var(--ios-blue-border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #1E3A8A;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* Stats Bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #007AFF 0%, #0A66C2 100%);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2);
+    }
+
+    .stat-card.green {
+      background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.2);
+    }
+
+    .stat-card.slate {
+      background: linear-gradient(135deg, #475569 0%, #334155 100%);
+      box-shadow: 0 2px 6px rgba(51, 65, 85, 0.2);
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Display & Export Controls */
+    .control-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .control-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 48px;
+      flex-shrink: 0;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .export-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--ios-blue-soft);
+      color: var(--ios-blue);
+      border: 1px solid var(--ios-blue-border);
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 42px;
+    }
+
+    .export-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Sticky Interactive Scrubber Bar (Shared for By Lecture Time & By Room) */
+    .scrubber-panel {
+      position: sticky;
+      top: calc(62px + env(safe-area-inset-top));
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--ios-blue-border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      box-shadow: 0 4px 14px rgba(10, 102, 194, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scrubber-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scrubber-active-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ios-blue-dark);
+    }
+
+    .scrubber-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .scrubber-toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scrubber-nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--ios-blue-border);
+      background: var(--ios-blue-soft);
+      color: var(--ios-blue);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .scrubber-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .scrubber-range {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #DBEAFE;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scrubber-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--ios-blue);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.4);
+      cursor: pointer;
+    }
+
+    .scrubber-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #93C5FD #EFF6FF;
+    }
+
+    .scrubber-pills::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .scrubber-pills::-webkit-scrollbar-track {
+      background: #EFF6FF;
+      border-radius: 999px;
+    }
+
+    .scrubber-pills::-webkit-scrollbar-thumb {
+      background: #93C5FD;
+      border-radius: 999px;
+    }
+
+    .scrubber-group-card {
+      scroll-margin-top: calc(210px + env(safe-area-inset-top));
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .group-card-highlight {
+      border-color: var(--ios-blue) !important;
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.25), 0 4px 14px rgba(0, 122, 255, 0.16) !important;
+    }
+
+    .show-more-group-btn {
+      width: 100%;
+      border: none;
+      border-top: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      color: var(--ios-blue);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    /* Section-Wise & Grouped Cards */
+    .section-card {
+      background: #FFFFFF;
+      border-radius: 15px;
+      border: 1px solid #CBD5E1;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .section-card-head {
+      background: linear-gradient(135deg, #0A66C2 0%, #007AFF 100%);
+      color: #FFFFFF;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-card-head.green {
+      background: linear-gradient(135deg, #15803D 0%, #16A34A 100%);
+    }
+
+    .section-card-head.amber {
+      background: linear-gradient(135deg, #B45309 0%, #D97706 100%);
+    }
+
+    .section-card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .section-meta-pill {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .section-count-badge {
+      background: #FFFFFF;
+      color: #0A66C2;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .slot-row {
+      padding: 11px 14px;
+      border-top: 1px solid #F1F5F9;
+    }
+
+    .slot-row:first-child {
+      border-top: none;
+    }
+
+    .slot-row.free-row {
+      background: #F0FDF4;
+    }
+
+    .slot-row.busy-row {
+      background: #FEF2F2;
+    }
+
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .slot-time {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ios-blue-dark);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .badge-sec { background: var(--ios-blue); color: #FFFFFF; }
+    .badge-room { background: #EFF6FF; color: #1D4ED8; }
+    .badge-day { background: #F1F5F9; color: #334155; }
+    .badge-g0 { background: #CCFBF1; color: #0F766E; }
+    .badge-g1 { background: #E0F2FE; color: #0369A1; }
+    .badge-g2 { background: #EDE9FE; color: #6D28D9; }
+    .badge-free { background: var(--success-soft); color: var(--success); }
+    .badge-busy { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .badge-matched { background: #DCFCE7; color: #15803D; display: inline-block; margin-top: 5px; }
+    .badge-unmatched { background: #FEF3C7; color: #B45309; display: inline-block; margin-top: 5px; }
+
+    .slot-subject {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 4px;
+    }
+
+    .slot-teacher {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .extra-details {
+      margin-top: 6px;
+    }
+
+    .extra-details summary {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ios-blue);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .extra-grid {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed #E2E8F0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Free Rooms Specific Styles */
+    .nearby-box {
+      margin-top: 8px;
+      background: #FFFFFF;
+      border: 1px solid #BFDBFE;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nearby-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 4px 0;
+      border-top: 1px dashed #E2E8F0;
+    }
+
+    .nearby-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .nearby-btn {
+      margin-top: 7px;
+      background: #FFFFFF;
+      border: 1px solid var(--ios-blue-border);
+      color: var(--ios-blue);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .free-room-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .free-room-tile {
+      background: #FFFFFF;
+      border: 1px solid #BBF7D0;
+      border-left: 4px solid #16A34A;
+      border-radius: 12px;
+      padding: 10px 11px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .free-room-tile:active {
+      background: #F0FDF4;
+    }
+
+    /* Flat Lecture Card & Student Card */
+    .flat-card {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 13px 14px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .student-card {
+      cursor: pointer;
+    }
+
+    .student-card:active {
+      background: #F8FAFC;
+    }
+
+    .load-more-btn {
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 12px;
+      color: var(--ios-blue);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 15px;
+      padding: 32px 18px;
+      text-align: center;
+    }
+
+    .empty-state h3 {
+      margin: 0;
+      font-size: 15px;
+      color: #334155;
+    }
+
+    .empty-state p {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Bottom Tab Bar (3 Tabs) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-light);
+      padding: 6px 0 max(8px, env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .nav-btn.active {
+      color: var(--ios-blue);
+      font-weight: 700;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.center {
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal-sheet {
+      background: #F2F5F9;
+      width: 100%;
+      max-width: 640px;
+      max-height: 86vh;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal-head {
+      background: #FFFFFF;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-head p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .close-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: #F1F5F9;
+      color: #475569;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .dialog-card {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Loading & Toast */
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 4px solid #DBEAFE;
+      border-top-color: var(--ios-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(66px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    }
+
+    .toast.error {
+      background: var(--danger);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global Runtime Error Banner -->
+  <div id="globalErrorBar" class="global-error-bar hidden">
+    <span id="globalErrorText"></span>
+    <button id="btnCloseGlobalError" class="global-error-close" aria-label="Dismiss">&times;</button>
+  </div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div style="min-width:0;">
+        <h1 class="header-title">Campus Timetable Manager</h1>
+        <p id="headerSub" class="header-sub">Section-Wise Schedule &amp; Semester Filter</p>
+      </div>
+      <div id="storageStatusPill" class="storage-pill" title="Storage status">
+        <span id="storageDot" class="storage-dot"></span>
+        <span id="storageLabel">Saved on device</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="app-main">
+
+    <!-- ==================== TAB 1: TIMETABLE MANAGER ==================== -->
+    <section id="tabTimetable" class="section-stack">
+
+      <!-- Dataset Upload Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Timetable Dataset</h2>
+          <button id="btnClearTT" class="link-btn danger hidden">Clear</button>
+        </div>
+
+        <div class="btn-row">
+          <label class="btn-primary upload-label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="ttUploadLbl">Upload CSV / XLSX</span>
+            <input id="ttFileInput" type="file" class="upload-overlay-input" aria-label="Upload timetable CSV or Excel file" />
+          </label>
+          <button id="btnSampleTT" class="btn-secondary">Sample</button>
+        </div>
+
+        <div id="ttErrorBanner" class="error-banner hidden">
+          <span id="ttErrorMsg"></span>
+          <button id="btnDismissTTError" class="error-dismiss" aria-label="Dismiss error">&times;</button>
+        </div>
+
+        <div id="ttSummaryBox" class="summary-box hidden">
+          <p id="ttSumFile" class="summary-file"></p>
+          <div class="summary-metrics">
+            <span id="ttSumValid" class="metric-valid"></span>
+            <span id="ttSumInvalid" class="metric-invalid"></span>
+            <span id="ttSumDupes" class="metric-dupes"></span>
+          </div>
+          <p id="ttSumExtra" class="summary-extra hidden"></p>
+          <button id="btnToggleInvalidTT" class="link-btn hidden" style="padding-left:0;margin-top:4px;">View invalid row details</button>
+          <div id="ttInvalidList" class="invalid-list hidden"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Filters Panel -->
+      <div class="panel">
+        <div class="panel-header">
+          <button id="btnToggleFilters" class="link-btn" style="color:var(--text-main);font-size:15px;font-weight:700;padding:0;display:flex;align-items:center;gap:6px;">
+            <span>Timetable Filters</span>
+            <span id="filterArrow" style="font-size:12px;color:var(--text-muted);">&#9660;</span>
+          </button>
+          <button id="btnResetFilters" class="link-btn">Reset</button>
+        </div>
+
+        <div id="filtersBody" class="filters-body">
+          <!-- 1. Section Filter -->
+          <div>
+            <label for="inputSectionFilter" class="field-label">1. Section Filter (Exact, Prefix, or Comma-Separated)</label>
+            <div class="input-wrap">
+              <input id="inputSectionFilter" type="text" class="text-input input-with-clear" placeholder="e.g. K2P25BX or K2P25 or K2P25BX, K2P25BD" autocomplete="off" />
+              <button id="btnClearSectionFilter" class="clear-input-btn hidden" aria-label="Clear section filter">&times;</button>
+            </div>
+          </div>
+
+          <!-- 2. Room Block Preference -->
+          <div>
+            <label for="inputBlockFilter" class="field-label">2. Room Block Preference (Optional)</label>
+            <div class="input-wrap">
+              <input id="inputBlockFilter" type="text" class="text-input input-with-clear" placeholder="e.g. 34, 36 (leave empty for all blocks)" autocomplete="off" />
+              <button id="btnClearBlockFilter" class="clear-input-btn hidden" aria-label="Clear block filter">&times;</button>
+            </div>
+          </div>
+
+          <!-- 3. Semester / Term & Batch Filter -->
+          <div>
+            <label for="selectSemesterFilter" class="field-label">3. Semester / Term &amp; Batch Filter</label>
+            <select id="selectSemesterFilter" class="select-input">
+              <option value="ALL">All Semesters / Terms</option>
+            </select>
+            <div id="batchChipsWrap" class="hidden" style="margin-top:8px;">
+              <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Quick Batch (from Section Code):</div>
+              <div id="batchChipsRow" class="chip-scroll"></div>
+            </div>
+          </div>
+
+          <!-- 4. Day Filter -->
+          <div id="dayFilterWrap" class="hidden">
+            <label class="field-label">4. Day Filter</label>
+            <div id="dayChipsRow" class="chip-scroll"></div>
+          </div>
+
+          <!-- 5. File-Only 9 AM - 5 PM Time Frame -->
+          <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+              <label class="field-label" style="margin:0;">5. Time Frame (File-Only 9:00 AM &ndash; 5:00 PM)</label>
+            </div>
+            <div id="ttSlotScopeWrap" class="segment-group two-col hidden" style="margin-bottom:8px;">
+              <button class="segment-btn tt-scope-btn active" data-scope="main">Main Shifts (&ge;100)</button>
+              <button class="segment-btn tt-scope-btn" data-scope="all">All 9&ndash;5 File Slots</button>
+            </div>
+            <div id="timePresetsRow" class="chip-scroll hidden" style="margin-bottom:8px;"></div>
+            <div class="time-grid">
+              <div class="time-select-box">
+                <label for="selectTTStart" class="time-sub-lbl">Start Time</label>
+                <select id="selectTTStart" class="select-input"></select>
+              </div>
+              <div class="time-select-box">
+                <label for="selectTTEnd" class="time-sub-lbl">End Time</label>
+                <select id="selectTTEnd" class="select-input"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Lecture Selection Mode -->
+          <div>
+            <label class="field-label">6. Lecture Selection Mode</label>
+            <div class="segment-group">
+              <button class="segment-btn mode-btn active" data-mode="all">All</button>
+              <button class="segment-btn mode-btn" data-mode="continuous">Continuous</button>
+              <button class="segment-btn mode-btn" data-mode="minimum">Min Count</button>
+            </div>
+            <div id="continuousConfig" class="inline-config hidden">
+              <span>Min consecutive lectures (no gaps):</span>
+              <input id="inputMinContinuous" type="number" min="2" max="15" value="2" class="small-num" />
+            </div>
+            <div id="minimumConfig" class="inline-config hidden">
+              <span>Min total lectures per section:</span>
+              <input id="inputMinLectures" type="number" min="1" max="50" value="3" class="small-num" />
+            </div>
+          </div>
+
+          <!-- 7. Student Group Selection -->
+          <div>
+            <label class="field-label">7. Student Group Selection</label>
+            <div class="segment-group">
+              <button class="segment-btn group-btn active" data-group="0">0 - All</button>
+              <button class="segment-btn group-btn" data-group="1">1 - Group 1</button>
+              <button class="segment-btn group-btn" data-group="2">2 - Group 2</button>
+            </div>
+            <div id="groupMatchInfo" class="group-info-box hidden">
+              <div id="groupMatchText"></div>
+              <div class="switch-row">
+                <span style="font-weight:700;color:var(--text-main);">Show matched G1 &amp; G2 windows only</span>
+                <label class="ios-switch">
+                  <input id="toggleOnlyMatched" type="checkbox" checked />
+                  <span class="ios-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="statLectures" class="stat-val">0</div>
+          <div class="stat-lbl">Matching Lectures</div>
+        </div>
+        <div class="stat-card">
+          <div id="statSections" class="stat-val">0</div>
+          <div class="stat-lbl">Unique Sections</div>
+        </div>
+      </div>
+
+      <!-- View / Group / Sort & Export Controls -->
+      <div class="panel">
+        <div class="control-row">
+          <span class="control-lbl">View:</span>
+          <button class="chip view-btn active" data-view="lectures">Lectures</button>
+          <button class="chip view-btn" data-view="uniqueSections">Unique Sections</button>
+        </div>
+
+        <div id="lectureDisplayControls">
+          <div class="control-row">
+            <span class="control-lbl">Group:</span>
+            <button class="chip groupby-btn active" data-groupby="section">By Section</button>
+            <button class="chip groupby-btn" data-groupby="time">By Lecture Time</button>
+            <button class="chip groupby-btn" data-groupby="room">By Room</button>
+            <button class="chip groupby-btn" data-groupby="none">Flat</button>
+          </div>
+          <div class="control-row" style="margin-bottom:6px;">
+            <span class="control-lbl">Sort:</span>
+            <button class="chip sort-btn active" data-sort="startTime">Start Time</button>
+            <button class="chip sort-btn" data-sort="roomNumber">Room No.</button>
+          </div>
+        </div>
+
+        <div class="export-grid">
+          <button id="btnExportCSV" class="export-btn" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Export CSV</span>
+          </button>
+          <button id="btnExportXLSX" class="export-btn" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Export Excel (.xlsx)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky Interactive Scrubber Bar (Visible for "By Lecture Time" and "By Room") -->
+      <div id="groupScrubberPanel" class="scrubber-panel hidden">
+        <div class="scrubber-head">
+          <div>
+            <div id="scrubberActiveLabel" class="scrubber-active-title"></div>
+            <div id="scrubberMetaText" class="scrubber-meta"></div>
+          </div>
+          <div class="scrubber-toggle-wrap">
+            <span id="scrubberSingleLabel">Single Slot</span>
+            <label class="ios-switch" style="transform:scale(0.84);transform-origin:right center;">
+              <input id="toggleSingleGroupView" type="checkbox" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="scrubber-row">
+          <button id="btnScrubberPrev" class="scrubber-nav-btn" aria-label="Previous">&#9664;</button>
+          <input id="groupScrubberRange" type="range" min="0" max="0" value="0" class="scrubber-range" aria-label="Scroll through groups" />
+          <button id="btnScrubberNext" class="scrubber-nav-btn" aria-label="Next">&#9654;</button>
+        </div>
+        <div id="scrubberPillsRow" class="scrubber-pills"></div>
+      </div>
+
+      <!-- Results List -->
+      <div id="ttResultsContainer" class="section-stack"></div>
+      <button id="btnLoadMoreTT" class="load-more-btn hidden">Load More</button>
+    </section>
+
+    <!-- ==================== TAB 2: FREE ROOMS ==================== -->
+    <section id="tabFreeRooms" class="section-stack hidden">
+
+      <div id="frNoDataPrompt" class="empty-state hidden">
+        <h3>No Timetable Data Uploaded</h3>
+        <p>The Free Room Finder links directly with your uploaded timetable. Upload a timetable file or load sample data to check room availability.</p>
+        <div class="btn-row" style="margin-top:14px;">
+          <button id="btnFrGoToUpload" class="btn-primary">Go to Timetable Tab</button>
+          <button id="btnFrLoadSample" class="btn-secondary">Load Sample</button>
+        </div>
+      </div>
+
+      <div id="frMainWrap" class="section-stack hidden">
+        <!-- Mode Switcher & Shared Filters -->
+        <div class="panel">
+          <div class="segment-group two-col" style="margin-bottom:12px;">
+            <button class="segment-btn fr-mode-btn active" data-frmode="byTime">By Time Range</button>
+            <button class="segment-btn fr-mode-btn" data-frmode="byRoom">By Room No.</button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label class="field-label">1. Select Day</label>
+              <div id="frDayChipsRow" class="chip-scroll"></div>
+            </div>
+
+            <div>
+              <label for="inputFrBlock" class="field-label">2. Block Filter (Optional)</label>
+              <div class="input-wrap">
+                <input id="inputFrBlock" type="text" class="text-input input-with-clear" placeholder="e.g. 34, 36 (leave empty for all blocks)" autocomplete="off" />
+                <button id="btnClearFrBlock" class="clear-input-btn hidden" aria-label="Clear block">&times;</button>
+              </div>
+            </div>
+
+            <!-- Unified 9:00 AM - 5:00 PM File-Only Time Range Dropdowns -->
+            <div>
+              <label class="field-label">3. Time Range (File-Only 9:00 AM &ndash; 5:00 PM)</label>
+              <div id="frPresetsRow" class="chip-scroll hidden" style="margin-bottom:8px;"></div>
+              <div class="time-grid">
+                <div class="time-select-box">
+                  <label for="selectFRStart" class="time-sub-lbl">Start Time</label>
+                  <select id="selectFRStart" class="select-input"></select>
+                </div>
+                <div class="time-select-box">
+                  <label for="selectFREnd" class="time-sub-lbl">End Time</label>
+                  <select id="selectFREnd" class="select-input"></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean Non-Overlapping Sequential Slot Chips -->
+            <div>
+              <div class="panel-header" style="margin-bottom:6px;">
+                <span class="field-label" style="margin:0;">Sequential File Slots in Range (Tap to toggle)</span>
+                <button id="btnFrSelectAllSlots" class="link-btn" style="font-size:11.5px;padding:2px 6px;">All On</button>
+              </div>
+              <div id="frSlotChipsWrap" class="chip-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE A: BY TIME RANGE CONTROLS -->
+        <div id="frByTimeControls" class="panel">
+          <label for="inputFrPreferredRoom" class="field-label">Check Preferred Room (Optional)</label>
+          <div class="input-wrap">
+            <input id="inputFrPreferredRoom" type="text" class="text-input input-with-clear" placeholder="e.g. 34-507 (checks this room first + nearby)" autocomplete="off" />
+            <button id="btnClearFrPreferred" class="clear-input-btn hidden" aria-label="Clear preferred room">&times;</button>
+          </div>
+        </div>
+
+        <!-- MODE B: BY ROOM NO. CONTROLS -->
+        <div id="frByRoomControls" class="panel hidden">
+          <label for="inputFrRoomSearch" class="field-label">Search Room Number</label>
+          <div class="input-wrap">
+            <input id="inputFrRoomSearch" type="text" class="text-input input-with-clear" placeholder="e.g. 34-507 or 34-3" autocomplete="off" />
+            <button id="btnClearFrRoomSearch" class="clear-input-btn hidden" aria-label="Clear room search">&times;</button>
+          </div>
+          <div id="frRoomMatchPills" class="chip-scroll" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- Free Rooms Results -->
+        <div id="frResultsContainer" class="section-stack"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STUDENT SEARCH ==================== -->
+    <section id="tabStudents" class="section-stack hidden">
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Student Directory</h2>
+          <button id="btnClearStu" class="link-btn danger hidden">Clear</button>
+        </div>
+
+        <div class="btn-row">
+          <label class="btn-primary upload-label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="stuUploadLbl">Upload CSV / XLSX</span>
+            <input id="stuFileInput" type="file" class="upload-overlay-input" aria-label="Upload student CSV or Excel file" />
+          </label>
+          <button id="btnSampleStu" class="btn-secondary">Sample</button>
+        </div>
+
+        <div id="stuErrorBanner" class="error-banner hidden">
+          <span id="stuErrorMsg"></span>
+          <button id="btnDismissStuError" class="error-dismiss" aria-label="Dismiss error">&times;</button>
+        </div>
+
+        <div id="stuSummaryBox" class="summary-box hidden">
+          <p id="stuSumFile" class="summary-file"></p>
+          <div class="summary-metrics">
+            <span id="stuSumValid" class="metric-valid"></span>
+            <span id="stuSumInvalid" class="metric-invalid"></span>
+            <span id="stuSumDupes" class="metric-dupes"></span>
+          </div>
+          <p id="stuSumExtra" class="summary-extra hidden"></p>
+        </div>
+      </div>
+
+      <!-- Student Search Controls -->
+      <div class="panel">
+        <h2 class="panel-title" style="margin-bottom:10px;">Search Students</h2>
+        <div class="input-wrap">
+          <input id="inputStuSearch" type="text" class="text-input input-with-clear" placeholder="Enter registration number (partial or full)..." autocomplete="off" />
+          <button id="btnClearStuSearch" class="clear-input-btn hidden" aria-label="Clear search">&times;</button>
+        </div>
+
+        <div class="switch-row" style="margin-top:12px;">
+          <span style="font-size:13.5px;font-weight:600;color:var(--text-main);">Search by Student Name</span>
+          <label class="ios-switch">
+            <input id="toggleSearchByName" type="checkbox" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+
+        <p id="stuResultCount" style="margin:8px 0 0;font-size:12px;color:var(--text-muted);">Showing 0 of 0 students</p>
+      </div>
+
+      <!-- Student Results -->
+      <div id="stuResultsContainer" class="section-stack"></div>
+      <button id="btnLoadMoreStu" class="load-more-btn hidden">Load More Students</button>
+    </section>
+
+  </main>
+
+  <!-- Bottom Tab Bar (3 Tabs) -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button id="navTimetable" class="nav-btn active">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>Timetable</span>
+      </button>
+      <button id="navFreeRooms" class="nav-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-4h4v4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Free Rooms</span>
+      </button>
+      <button id="navStudents" class="nav-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>Students</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Student Detail & Section Timetable Modal -->
+  <div id="studentModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div style="min-width:0;">
+          <h3 id="modalStuName"></h3>
+          <p id="modalStuSub"></p>
+        </div>
+        <button id="btnCloseStudentModal" class="close-circle-btn">&times;</button>
+      </div>
+      <div id="modalStuBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog Modal -->
+  <div id="confirmModal" class="modal-backdrop center hidden">
+    <div class="dialog-card">
+      <h3 id="confirmTitle" style="margin:0;font-size:16px;font-weight:800;"></h3>
+      <p id="confirmMessage" style="margin:8px 0 16px;font-size:13.5px;color:var(--text-sub);"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnConfirmCancel" class="btn-secondary" style="min-height:38px;padding:8px 14px;">Cancel</button>
+        <button id="btnConfirmOk" class="btn-primary" style="flex:0 0 auto;background:var(--danger);min-height:38px;padding:8px 16px;">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="modal-backdrop center hidden">
+    <div class="dialog-card" style="max-width:260px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div class="spinner"></div>
+      <div id="loadingText" style="font-size:13.5px;font-weight:700;color:#334155;text-align:center;">Reading &amp; parsing file...</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. GLOBAL ERROR GUARD
+      // =========================================================================
+      function showGlobalError(msg) {
+        const bar = document.getElementById('globalErrorBar');
+        const txt = document.getElementById('globalErrorText');
+        if (bar && txt) {
+          txt.textContent = 'App Error: ' + String(msg || 'Unexpected error');
+          bar.classList.remove('hidden');
+        }
+      }
+
+      window.addEventListener('error', function (ev) {
+        showGlobalError(ev.message || 'Runtime error occurred');
+      });
+
+      window.addEventListener('unhandledrejection', function (ev) {
+        const reason = ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason || 'Async error');
+        showGlobalError(reason);
+      });
+
+      // =========================================================================
+      // 2. CONSTANTS, ALIASES & BUILT-IN SAMPLE DATA
+      // =========================================================================
+      const PAGE_SIZE = 50;
+      const FR_PAGE_SIZE = 40;
+      const PER_GROUP_LIMIT = 25;
+      const WINDOW_MIN_START = 540; // 09:00 AM
+      const WINDOW_MAX_END = 1020;  // 05:00 PM
+      const DB_NAME = 'CampusTimetableDB_v3';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'datasets';
+      const sessionMemory = {};
+
+      const TIMETABLE_ALIASES = {
+        roomNumber: ['roomnumber', 'roomno', 'room', 'classroom', 'venue', 'roomid'],
+        section: ['section', 'sec', 'classsection', 'batchsection'],
+        time: ['time', 'attendancetime', 'timeslot', 'timing', 'timings', 'slot', 'schedule', 'lecturetime'],
+        startTime: ['starttime', 'start', 'from', 'fromtime', 'begintime'],
+        endTime: ['endtime', 'end', 'to', 'totime', 'finishtime'],
+        studentGroup: ['studentgroup', 'group', 'grp', 'groupno', 'batch', 'subgroup'],
+        teacherId: ['teacherid', 'teacherlogin', 'facultyid', 'empid', 'uid', 'instructorid', 'staffid'],
+        teacherName: ['teachername', 'facultyname', 'teacher', 'faculty', 'instructor', 'professor'],
+        subject: ['subject', 'subjectname', 'coursename', 'coursetitle', 'title'],
+        courseCode: ['coursecode', 'subjectcode', 'code', 'courseid'],
+        day: ['day', 'attday', 'weekday', 'date', 'scheduledate', 'attendancedate'],
+        semester: ['semester', 'sem', 'semno', 'termid', 'term', 'academicterm'],
+      };
+
+      const STUDENT_ALIASES = {
+        registrationNumber: ['registrationnumber', 'registrationno', 'regno', 'regnumber', 'regid', 'rollno', 'rollnumber', 'studentid', 'id'],
+        studentName: ['studentname', 'name', 'fullname', 'candidatename'],
+        section: ['section', 'sec', 'classsection'],
+        program: ['programname', 'programmename', 'program', 'programme', 'course', 'coursename', 'branch', 'degree', 'degreename', 'stream'],
+        semester: ['semester', 'sem', 'semno', 'termid', 'term'],
+      };
+
+      const DAY_ORDER = {
+        MON: 1, MONDAY: 1,
+        TUE: 2, TUESDAY: 2,
+        WED: 3, WEDNESDAY: 3,
+        THU: 4, THURSDAY: 4,
+        FRI: 5, FRIDAY: 5,
+        SAT: 6, SATURDAY: 6,
+        SUN: 7, SUNDAY: 7,
+      };
+
+      const SAMPLE_TIMETABLE_CSV = [
+        'RoomNumber,Section,AttendanceTime,StudentGroup,TeacherLogin,TeacherName,Subject,CourseCode,AttDay,TermID,AttendanceType,AcademicShift',
+        '34-507,K2P25BX,09:20-10:10 AM,0,33560,Dr. Rajesh Sharma,Object Oriented Programming,CSE202,MON,26271,L,Morning',
+        '34-507,K2P25BX,10:10-11:00 AM,0,35122,Prof. Neha Verma,Data Structures,CSE205,MON,26271,L,Morning',
+        '34-508,K2P25BX,11:00-11:50 AM,0,34210,Dr. Amit Kapoor,Database Systems,INT306,MON,26271,L,Morning',
+        '34-509,K2P25BX,01:30-02:20 PM,0,36011,Prof. Simran Kaur,Computer Networks,CSE306,MON,26271,L,Afternoon',
+        '34-308,K2P25BD,09:20-10:10 AM,1,35122,Prof. Neha Verma,Data Structures Lab A,CSE205,MON,26271,P,Morning',
+        '34-309,K2P25BD,09:20-10:10 AM,2,35125,Prof. Anjali Gupta,Data Structures Lab B,CSE205,MON,26271,P,Morning',
+        '34-308,K2P25BD,10:10-11:00 AM,1,35122,Prof. Neha Verma,Python Lab A,INT108,MON,26271,P,Morning',
+        '34-309,K2P25BD,10:10-11:00 AM,2,35125,Prof. Anjali Gupta,Python Lab B,INT108,MON,26271,P,Morning',
+        '34-310,K2P25BD,11:50-12:40 AM,1,36800,Prof. Karan Gill,AI Workshop,CSE401,MON,26271,T,Morning',
+        '34-506,P25,10:10-11:00 AM,0,34001,Dr. Vivek Arora,Algorithms,CSE301,MON,26271,L,Morning',
+        '34-505,P26,01:30-02:20 PM,0,34002,Prof. Ritu Jain,Web Engineering,INT219,MON,26271,L,Afternoon',
+        '36-201,K2P26CM,09:30-10:20 AM,0,37102,Dr. Meera Nair,Discrete Math,MTH165,MON,26272,L,Morning',
+        '36-201,K2P26CM,10:20-11:10 AM,0,37215,Prof. Rohit Khanna,Software Engineering,CSE320,MON,26272,L,Morning',
+        '36-202,K2P26CM,11:10-12:00 AM,0,37215,Prof. Rohit Khanna,Software Lab,CSE321,MON,26272,L,Morning',
+        '36-204,K2P24AY,12:40-01:30 PM,0,38001,Dr. Pooja Singh,Cloud Computing,INT330,WED,26273,L,Afternoon',
+        '38-104,P25,02:20-03:10 PM,0,38012,Prof. Deepak Joshi,Machine Learning,CSE408,THU,26271,L,Afternoon',
+        '38-105,P26,04:00-04:50 PM,0,38019,Dr. Harpreet Kaur,Operating Systems,CSE316,FRI,26272,L,Morning',
+      ].join('\n');
+
+      const SAMPLE_STUDENTS_CSV = [
+        'Registration No.,Student Name,Section,Program Name,Gender,Nationality,Semester',
+        '12411193,Aayush Singh Dhruw,K2P25BX,B.Tech. (Computer Science and Engineering),M,India,Sem 3',
+        '12409685,Abhinav Yadav,K2P25BX,B.Tech. (Computer Science and Engineering),M,India,Sem 3',
+        '12420429,Aditya Bhusan Sah,K2P25BD,B.Tech. (Computer Science and Engineering),M,Nepal,Sem 3',
+        '12407261,Aditya Sharma,K2P26CM,B.Tech. (Computer Science and Engineering),M,India,Sem 1',
+        '12400468,Anurag Verma,K2P24AY,B.Tech. (Computer Science and Engineering),M,India,Sem 5',
+      ].join('\n');
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: 'timetable',
+        storageMode: 'device',
+        timetableData: null,
+        studentData: null,
+        filters: {
+          sectionFilter: '',
+          semesterFilter: 'ALL',
+          batchFilter: 'ALL',
+          blockFilter: '',
+          dayFilter: 'ALL',
+          slotScope: 'main',
+          startMinutes: null,
+          endMinutes: null,
+          lectureMode: 'all',
+          minContinuousCount: 2,
+          minLectureCount: 3,
+          studentGroup: '0',
+          onlyMatchedPairs: true,
+          viewMode: 'lectures',
+          groupBy: 'section',
+          sortBy: 'startTime',
+        },
+        scrubber: {
+          mode: 'time',
+          activeIndex: 0,
+          singleMode: false,
+          groups: [],
+          expandedKeys: new Set(),
+        },
+        freeRooms: {
+          mode: 'byTime',
+          day: '',
+          block: '',
+          startMinutes: null,
+          endMinutes: null,
+          disabledSlotKeys: new Set(),
+          preferredRoom: '',
+          roomQuery: '',
+          selectedRoom: '',
+          expandedNearbySlots: new Set(),
+          visibleFreeCount: FR_PAGE_SIZE,
+        },
+        studentSearch: {
+          query: '',
+          searchByName: false,
+        },
+        pagination: {
+          ttVisibleCount: PAGE_SIZE,
+          stuVisibleCount: PAGE_SIZE,
+        },
+        confirmCallback: null,
+        lastFilteredTT: {
+          filteredRecords: [],
+          uniqueSections: [],
+          stats: { totalLectures: 0, uniqueSectionsCount: 0, matchedWindowsCount: 0, matchedSectionsCount: 0 },
+        },
+      };
+
+      // =========================================================================
+      // 4. NON-BLOCKING STORAGE (INDEXEDDB + SESSION MEMORY FALLBACK)
+      // =========================================================================
+      function updateStorageStatus(mode) {
+        state.storageMode = mode;
+        const dot = document.getElementById('storageDot');
+        const lbl = document.getElementById('storageLabel');
+        if (!dot || !lbl) return;
+        if (mode === 'device') {
+          dot.classList.remove('memory');
+          lbl.textContent = 'Saved on device';
+        } else {
+          dot.classList.add('memory');
+          lbl.textContent = 'Session memory';
+        }
+      }
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            if (!('indexedDB' in window) || !window.indexedDB) {
+              reject(new Error('IndexedDB unavailable'));
+              return;
+            }
+            const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('IndexedDB error'));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function dbGet(key) {
+        try {
+          const db = await openDB();
+          const val = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          updateStorageStatus('device');
+          return val;
+        } catch (err) {
+          updateStorageStatus('memory');
+          return sessionMemory[key] || null;
+        }
+      }
+
+      async function dbSet(key, value) {
+        sessionMemory[key] = value;
+        try {
+          const db = await openDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const req = tx.objectStore(STORE_NAME).put(value, key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+          updateStorageStatus('device');
+        } catch (err) {
+          updateStorageStatus('memory');
+        }
+      }
+
+      async function dbDelete(key) {
+        delete sessionMemory[key];
+        try {
+          const db = await openDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const req = tx.objectStore(STORE_NAME).delete(key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          updateStorageStatus('memory');
+        }
+      }
+
+      // =========================================================================
+      // 5. PURE-JS RFC-4180 CSV PARSER & ON-DEMAND SHEETJS LOADER
+      // =========================================================================
+      function parseCSVText(text) {
+        const input = String(text || '').replace(/^\uFEFF/, '');
+        const matrix = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < input.length; i += 1) {
+          const ch = input[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < input.length && input[i + 1] === '"') {
+                field += '"';
+                i += 1;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r') {
+            if (i + 1 < input.length && input[i + 1] === '\n') i += 1;
+            row.push(field.trim());
+            matrix.push(row);
+            row = [];
+            field = '';
+          } else if (ch === '\n') {
+            row.push(field.trim());
+            matrix.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+
+        if (field.length > 0 || row.length > 0) {
+          row.push(field.trim());
+          matrix.push(row);
+        }
+
+        return matrix;
+      }
+
+      function matrixToRows(matrix, sheetName) {
+        const nonEmpty = matrix.filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
+        if (nonEmpty.length < 2) {
+          throw new Error(`The file${sheetName ? ` (sheet "${sheetName}")` : ''} must contain a header row and at least one data row.`);
+        }
+        const headers = nonEmpty[0].map((h, i) => String(h ?? '').trim() || `Column_${i + 1}`);
+        const rows = nonEmpty.slice(1).map((arr, idx) => {
+          const raw = {};
+          headers.forEach((h, cIdx) => {
+            raw[h] = String(arr[cIdx] ?? '').trim();
+          });
+          return { rowNumber: idx + 2, raw };
+        });
+        return { headers, rows, sheetName: sheetName || '' };
+      }
+
+      function loadScriptUrl(url) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Failed to load ' + url));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureSheetJS() {
+        if (window.XLSX) return window.XLSX;
+        try {
+          await loadScriptUrl('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+          if (window.XLSX) return window.XLSX;
+        } catch (e) {
+          // Fallback to cdnjs
+        }
+        try {
+          await loadScriptUrl('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+          if (window.XLSX) return window.XLSX;
+        } catch (e) {
+          // Both CDNs failed
+        }
+        throw new Error('Could not load Excel parser (offline or CDN blocked). Please export your Excel file as .CSV and upload it.');
+      }
+
+      function selectBestSheetName(workbook, mode) {
+        const names = workbook.SheetNames || [];
+        if (names.length === 0) throw new Error('Uploaded Excel file has no worksheets.');
+        if (mode !== 'students' || names.length === 1) return names[0];
+
+        const exact = names.find((n) => /^students?\s*details?$/i.test(String(n).trim()));
+        if (exact) return exact;
+
+        for (let i = 0; i < names.length; i += 1) {
+          const name = names[i];
+          const matrix = window.XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '', raw: false });
+          const headerRow = matrix.find((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
+          if (!headerRow) continue;
+          const normHeaders = headerRow.map((h) => normalizeHeader(h));
+          const hasReg = normHeaders.some((h) => STUDENT_ALIASES.registrationNumber.includes(h));
+          const hasName = normHeaders.some((h) => STUDENT_ALIASES.studentName.includes(h));
+          if (hasReg && hasName) return name;
+        }
+        return names[0];
+      }
+
+      async function readUploadedFile(file, mode) {
+        if (!file || !file.name) throw new Error('No file selected.');
+        const lower = file.name.toLowerCase();
+        const isCsv = lower.endsWith('.csv') || lower.endsWith('.txt');
+        const isExcel = lower.endsWith('.xlsx') || lower.endsWith('.xls');
+
+        if (!isCsv && !isExcel) {
+          throw new Error(`Unsupported file "${file.name}". Please select a .csv, .txt, .xlsx, or .xls file.`);
+        }
+
+        if (isCsv) {
+          const text = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Could not read the CSV file from device.'));
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsText(file);
+          });
+          return matrixToRows(parseCSVText(text), '');
+        }
+
+        const XLSXLib = await ensureSheetJS();
+        const arrayBuf = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read the Excel file from device.'));
+          reader.onload = (e) => resolve(e.target.result);
+          reader.readAsArrayBuffer(file);
+        });
+        const workbook = XLSXLib.read(new Uint8Array(arrayBuf), { type: 'array' });
+        const sheetName = selectBestSheetName(workbook, mode);
+        const matrix = XLSXLib.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: false });
+        return matrixToRows(matrix, sheetName);
+      }
+
+      // =========================================================================
+      // 6. PARSING UTILITIES, TIME LOGIC & ROOM PROXIMITY
+      // =========================================================================
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeHeader(h) {
+        return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      }
+
+      function naturalCompare(a, b) {
+        return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+      }
+
+      function detectColumns(headers, aliasMap) {
+        const detected = {};
+        const mapped = new Set();
+        headers.forEach((rawHeader) => {
+          const norm = normalizeHeader(rawHeader);
+          for (const [key, aliases] of Object.entries(aliasMap)) {
+            if (!detected[key] && aliases.includes(norm)) {
+              detected[key] = rawHeader;
+              mapped.add(rawHeader);
+              break;
+            }
+          }
+        });
+        const extraHeaders = headers.filter((h) => !mapped.has(h));
+        return { detected, extraHeaders };
+      }
+
+      function extractBlock(roomNumber) {
+        const raw = String(roomNumber || '').trim();
+        if (!raw) return 'Unknown';
+        const dashMatch = raw.match(/^([A-Za-z]*\d+)\s*[-/_]/);
+        if (dashMatch) return dashMatch[1].replace(/^[A-Za-z]+/, '') || dashMatch[1];
+        const blockWord = raw.match(/block\s*([A-Za-z0-9]+)/i);
+        if (blockWord) return blockWord[1];
+        const leadingDigits = raw.match(/^(\d{1,3})/);
+        if (leadingDigits) return leadingDigits[1];
+        return raw.split(/\s+/)[0] || 'Unknown';
+      }
+
+      function parseRoomInfo(roomStr) {
+        const raw = String(roomStr || '').trim().toUpperCase();
+        const block = extractBlock(raw).toUpperCase();
+        const blockNumMatch = block.match(/\d+/);
+        const blockNum = blockNumMatch ? parseInt(blockNumMatch[0], 10) : 9999;
+
+        let roomPart = raw;
+        const sepMatch = raw.match(/[-/_](.+)$/);
+        if (sepMatch) roomPart = sepMatch[1];
+
+        const numMatch = roomPart.match(/\d+/);
+        const roomNum = numMatch ? parseInt(numMatch[0], 10) : 0;
+        const floor = roomNum >= 100 ? Math.floor(roomNum / 100) : 0;
+
+        return { raw, block, blockNum, floor, roomNum };
+      }
+
+      function rankNearbyRooms(targetInfo, candidateInfos, limit) {
+        const maxResults = limit || 5;
+        return candidateInfos
+          .filter((c) => c.raw !== targetInfo.raw)
+          .map((c) => {
+            const sameBlock = c.block === targetInfo.block;
+            const sameFloor = sameBlock && c.floor === targetInfo.floor;
+            const floorDiff = Math.abs(c.floor - targetInfo.floor);
+            const roomDiff = Math.abs(c.roomNum - targetInfo.roomNum);
+            const blockDiff = Math.abs(c.blockNum - targetInfo.blockNum);
+
+            let tier = 3;
+            let label = `Block ${c.block}`;
+            if (sameFloor) {
+              tier = 1;
+              label = 'Same Floor (Nearby)';
+            } else if (sameBlock) {
+              tier = 2;
+              label = `Same Block (Floor ${c.floor})`;
+            }
+            return { ...c, tier, floorDiff, roomDiff, blockDiff, proximityLabel: label };
+          })
+          .sort((a, b) => {
+            if (a.tier !== b.tier) return a.tier - b.tier;
+            if (a.tier === 1) return a.roomDiff - b.roomDiff || naturalCompare(a.raw, b.raw);
+            if (a.tier === 2) return a.floorDiff - b.floorDiff || a.roomDiff - b.roomDiff || naturalCompare(a.raw, b.raw);
+            return a.blockDiff - b.blockDiff || a.floorDiff - b.floorDiff || naturalCompare(a.raw, b.raw);
+          })
+          .slice(0, maxResults);
+      }
+
+      function extractBatchYear(section) {
+        const s = String(section || '').trim().toUpperCase();
+        if (!s) return '';
+        const pMatch = s.match(/P(\d{2})/i);
+        if (pMatch) return pMatch[1];
+        const genMatch = s.match(/[A-Z](\d{2})[A-Z0-9]{1,3}$/);
+        if (genMatch) return genMatch[1];
+        const fallback = s.match(/(\d{2})/);
+        return fallback ? fallback[1] : '';
+      }
+
+      function formatMinutesTo12h(totalMinutes) {
+        if (totalMinutes === null || totalMinutes === undefined || Number.isNaN(totalMinutes)) return '--:--';
+        const clamped = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+        let h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        const period = h >= 12 ? 'PM' : 'AM';
+        h = h % 12;
+        if (h === 0) h = 12;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
+      }
+
+      function parseSingleTime(str, fallbackPeriod) {
+        if (str === null || str === undefined) return null;
+        if (typeof str === 'number' && !Number.isNaN(str)) {
+          const mins = Math.round((str % 1) * 1440);
+          return mins >= 0 && mins < 1440 ? mins : null;
+        }
+        const cleaned = String(str).trim().toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ');
+        if (!cleaned) return null;
+
+        const m12 = cleaned.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(AM|PM)$/);
+        if (m12) {
+          let h = parseInt(m12[1], 10);
+          const min = parseInt(m12[2] || '0', 10);
+          const period = m12[3];
+          if (h < 1 || h > 12 || min < 0 || min > 59) return null;
+          if (period === 'AM' && h === 12) h = 0;
+          if (period === 'PM' && h !== 12) h += 12;
+          return h * 60 + min;
+        }
+
+        const mPlain = cleaned.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+        if (mPlain) {
+          let h = parseInt(mPlain[1], 10);
+          const min = parseInt(mPlain[2], 10);
+          if (min < 0 || min > 59) return null;
+          if (h > 12 && h <= 23) return h * 60 + min;
+          if (h === 0) return min;
+          if (h >= 1 && h <= 12) {
+            if (fallbackPeriod === 'PM' && h !== 12) h += 12;
+            if (fallbackPeriod === 'AM' && h === 12) h = 0;
+            return h * 60 + min;
+          }
+        }
+        return null;
+      }
+
+      function parseTimeRange(rangeStr, startVal, endVal) {
+        if (startVal !== undefined && startVal !== '' && endVal !== undefined && endVal !== '') {
+          const s = parseSingleTime(startVal, null);
+          const e = parseSingleTime(endVal, null);
+          if (s !== null && e !== null && e > s) {
+            return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+          }
+        }
+
+        if (!rangeStr) return null;
+        const raw = String(rangeStr).trim().toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ');
+        const parts = raw.split(/\s*(?:-|–|—|TO)\s*/i).filter(Boolean);
+        if (parts.length < 2) return null;
+
+        const leftRaw = parts[0].trim();
+        const rightRaw = parts[1].trim();
+        const leftPeriodMatch = leftRaw.match(/(AM|PM)$/);
+        const rightPeriodMatch = rightRaw.match(/(AM|PM)$/);
+
+        if (leftPeriodMatch && rightPeriodMatch) {
+          const s = parseSingleTime(leftRaw, null);
+          const e = parseSingleTime(rightRaw, null);
+          if (s !== null && e !== null && e > s) {
+            return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+          }
+        }
+
+        const sharedPeriod = rightPeriodMatch ? rightPeriodMatch[1] : null;
+        const leftHM = leftRaw.match(/^(\d{1,2}):(\d{2})/);
+        const rightHM = rightRaw.match(/^(\d{1,2}):(\d{2})/);
+
+        if (leftHM && rightHM && sharedPeriod) {
+          const lh = parseInt(leftHM[1], 10);
+          const lm = parseInt(leftHM[2], 10);
+          const rh = parseInt(rightHM[1], 10);
+          const rm = parseInt(rightHM[2], 10);
+
+          // Noon-crossing e.g. 11:50-12:40 AM -> 11:50 AM - 12:40 PM, 11:10-12:00 AM -> 11:10 AM - 12:00 PM
+          if (lh === 11 && rh === 12) {
+            const s = 11 * 60 + lm;
+            const e = 12 * 60 + rm;
+            if (e > s) {
+              return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+            }
+          }
+
+          // Afternoon-crossing e.g. 12:40-01:30 PM -> 12:40 PM - 01:30 PM
+          if (lh === 12 && rh >= 1 && rh <= 5 && sharedPeriod === 'PM') {
+            const s = 12 * 60 + lm;
+            const e = (rh + 12) * 60 + rm;
+            if (e > s) {
+              return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+            }
+          }
+
+          const s = parseSingleTime(leftRaw, sharedPeriod);
+          const e = parseSingleTime(rightRaw, sharedPeriod);
+          if (s !== null && e !== null && e > s) {
+            return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+          }
+        }
+
+        const s = parseSingleTime(leftRaw, null);
+        const e = parseSingleTime(rightRaw, null);
+        if (s !== null && e !== null && e > s) {
+          return { startMinutes: s, endMinutes: e, startTime: formatMinutesTo12h(s), endTime: formatMinutesTo12h(e) };
+        }
+        return null;
+      }
+
+      function normalizeGroup(val) {
+        const s = String(val ?? '').trim().toUpperCase();
+        if (s === '' || s === '0' || s === 'ALL' || s === 'G0' || s === 'GROUP 0') return '0';
+        if (s === '1' || s === 'G1' || s === 'GROUP 1') return '1';
+        if (s === '2' || s === 'G2' || s === 'GROUP 2') return '2';
+        return null;
+      }
+
+      function processTimetableRows(headers, rows, fileName) {
+        const { detected, extraHeaders } = detectColumns(headers, TIMETABLE_ALIASES);
+        const validRecords = [];
+        const invalidRecords = [];
+        const seenKeys = new Set();
+        let duplicatesSkipped = 0;
+
+        rows.forEach(({ rowNumber, raw }, idx) => {
+          const reasons = [];
+          const roomNumber = detected.roomNumber ? raw[detected.roomNumber] : '';
+          const section = detected.section ? raw[detected.section] : '';
+          const timeRaw = detected.time ? raw[detected.time] : '';
+          const startRaw = detected.startTime ? raw[detected.startTime] : '';
+          const endRaw = detected.endTime ? raw[detected.endTime] : '';
+          const groupRaw = detected.studentGroup ? raw[detected.studentGroup] : '0';
+          const teacherId = detected.teacherId ? raw[detected.teacherId] : '';
+          const teacherName = detected.teacherName ? raw[detected.teacherName] : '';
+          const subject = detected.subject ? raw[detected.subject] : '';
+          const courseCode = detected.courseCode ? raw[detected.courseCode] : '';
+          const day = detected.day ? raw[detected.day] : '';
+          const semester = detected.semester ? raw[detected.semester] : '';
+
+          if (!section) reasons.push('Missing Section');
+          if (!roomNumber) reasons.push('Missing Room Number');
+          const parsedTime = parseTimeRange(timeRaw, startRaw, endRaw);
+          if (!parsedTime) reasons.push(`Invalid or missing Time${timeRaw ? ` ("${timeRaw}")` : ''}`);
+          const studentGroup = normalizeGroup(groupRaw);
+          if (studentGroup === null) reasons.push(`Invalid Student Group "${groupRaw}"`);
+
+          if (reasons.length > 0) {
+            invalidRecords.push({ rowNumber, reason: reasons.join('; ') });
+            return;
+          }
+
+          const secUpper = section.toUpperCase();
+          const roomUpper = roomNumber.trim().toUpperCase();
+          const dedupeKey = [
+            secUpper,
+            roomUpper,
+            day.toUpperCase(),
+            parsedTime.startMinutes,
+            parsedTime.endMinutes,
+            studentGroup,
+            courseCode.toUpperCase(),
+            teacherId.toUpperCase(),
+          ].join('|');
+
+          if (seenKeys.has(dedupeKey)) {
+            duplicatesSkipped += 1;
+            return;
+          }
+          seenKeys.add(dedupeKey);
+
+          const extraColumns = {};
+          extraHeaders.forEach((h) => {
+            extraColumns[h] = raw[h] ?? '';
+          });
+
+          validRecords.push({
+            id: `tt_${idx}_${dedupeKey}`,
+            roomNumber: roomUpper,
+            block: extractBlock(roomUpper),
+            section: secUpper,
+            batchYear: extractBatchYear(secUpper),
+            semester: semester ? String(semester).trim() : '',
+            startTime: parsedTime.startTime,
+            endTime: parsedTime.endTime,
+            startMinutes: parsedTime.startMinutes,
+            endMinutes: parsedTime.endMinutes,
+            studentGroup,
+            teacherId: teacherId || 'N/A',
+            teacherName: teacherName || 'N/A',
+            subject: subject || 'N/A',
+            courseCode: courseCode || 'N/A',
+            day: day ? day.toUpperCase() : '',
+            extraColumns,
+            originalRow: raw,
+          });
+        });
+
+        return {
+          records: validRecords,
+          headers,
+          extraHeaders,
+          summary: {
+            fileName,
+            totalRows: rows.length,
+            validCount: validRecords.length,
+            invalidCount: invalidRecords.length,
+            duplicatesSkipped,
+            extraColumns: extraHeaders,
+            invalidSamples: invalidRecords.slice(0, 20),
+          },
+        };
+      }
+
+      function processStudentRows(headers, rows, fileName, sheetName) {
+        const { detected, extraHeaders } = detectColumns(headers, STUDENT_ALIASES);
+        const validRecords = [];
+        const invalidRecords = [];
+        const seenRegNos = new Set();
+        let duplicatesSkipped = 0;
+
+        rows.forEach(({ rowNumber, raw }, idx) => {
+          const reasons = [];
+          const regNo = detected.registrationNumber ? raw[detected.registrationNumber] : '';
+          const studentName = detected.studentName ? raw[detected.studentName] : '';
+          const section = detected.section ? raw[detected.section] : '';
+          const program = detected.program ? raw[detected.program] : '';
+          const semester = detected.semester ? raw[detected.semester] : '';
+
+          const cleanReg = String(regNo || '').trim();
+          if (!cleanReg) reasons.push('Missing Registration Number');
+          if (!studentName) reasons.push('Missing Student Name');
+
+          if (reasons.length > 0) {
+            invalidRecords.push({ rowNumber, reason: reasons.join('; ') });
+            return;
+          }
+
+          const regKey = cleanReg.toUpperCase();
+          if (seenRegNos.has(regKey)) {
+            duplicatesSkipped += 1;
+            return;
+          }
+          seenRegNos.add(regKey);
+
+          const extraColumns = {};
+          extraHeaders.forEach((h) => {
+            extraColumns[h] = raw[h] ?? '';
+          });
+
+          validRecords.push({
+            id: `stu_${idx}_${regKey}`,
+            registrationNumber: cleanReg,
+            studentName: String(studentName).trim(),
+            section: section ? String(section).trim().toUpperCase() : 'N/A',
+            program: program ? String(program).trim() : 'N/A',
+            semester: semester ? String(semester).trim() : '',
+            extraColumns,
+            originalRow: raw,
+          });
+        });
+
+        return {
+          records: validRecords,
+          headers,
+          extraHeaders,
+          summary: {
+            fileName,
+            sheetName: sheetName || '',
+            totalRows: rows.length,
+            validCount: validRecords.length,
+            invalidCount: invalidRecords.length,
+            duplicatesSkipped,
+            extraColumns: extraHeaders,
+          },
+        };
+      }
+
+      function buildStudentSemesterMap() {
+        const map = new Map();
+        const students = state.studentData?.records || [];
+        students.forEach((s) => {
+          if (s.section && s.semester && !map.has(s.section)) {
+            map.set(s.section, s.semester);
+          }
+        });
+        return map;
+      }
+
+      function getEffectiveSemester(rec, stuSemMap) {
+        if (rec.semester) return rec.semester;
+        if (stuSemMap && stuSemMap.has(rec.section)) return stuSemMap.get(rec.section);
+        return '';
+      }
+
+      // =========================================================================
+      // 7. STRICT 9:00 AM - 5:00 PM FILE-ONLY TIME INVENTORY & SEQUENTIAL CHAIN
+      // =========================================================================
+      function getFileTimeInventory() {
+        const records = state.timetableData?.records || [];
+        const slotMap = new Map();
+        const startMap = new Map();
+        const endMap = new Map();
+
+        records.forEach((r) => {
+          if (r.startMinutes < WINDOW_MIN_START || r.endMinutes > WINDOW_MAX_END) return;
+
+          const sKey = `${r.startMinutes}|${r.endMinutes}`;
+          if (!slotMap.has(sKey)) {
+            slotMap.set(sKey, {
+              key: sKey,
+              startMinutes: r.startMinutes,
+              endMinutes: r.endMinutes,
+              label: `${r.startTime} - ${r.endTime}`,
+              count: 0,
+            });
+          }
+          slotMap.get(sKey).count += 1;
+
+          if (!startMap.has(r.startMinutes)) {
+            startMap.set(r.startMinutes, { minutes: r.startMinutes, label: r.startTime, count: 0 });
+          }
+          startMap.get(r.startMinutes).count += 1;
+
+          if (!endMap.has(r.endMinutes)) {
+            endMap.set(r.endMinutes, { minutes: r.endMinutes, label: r.endTime, count: 0 });
+          }
+          endMap.get(r.endMinutes).count += 1;
+        });
+
+        const slots = Array.from(slotMap.values()).sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
+        const startTimes = Array.from(startMap.values()).sort((a, b) => a.minutes - b.minutes);
+        const endTimes = Array.from(endMap.values()).sort((a, b) => a.minutes - b.minutes);
+
+        const mainSlots = slots.filter((s) => s.count >= 100);
+        const mainStartTimes = startTimes.filter((s) => s.count >= 100);
+        const mainEndTimes = endTimes.filter((e) => e.count >= 100);
+
+        return {
+          slots,
+          mainSlots,
+          hasMainSlots: mainSlots.length > 0 && mainSlots.length < slots.length,
+          startTimes,
+          mainStartTimes,
+          endTimes,
+          mainEndTimes,
+          minStart: startTimes.length > 0 ? startTimes[0].minutes : null,
+          maxEnd: endTimes.length > 0 ? endTimes[endTimes.length - 1].minutes : null,
+        };
+      }
+
+      // Clean non-overlapping sequential lecture chain from file slots within [rangeStart, rangeEnd]
+      function buildSequentialFileSlots(fileSlots, rangeStart, rangeEnd) {
+        if (!fileSlots || fileSlots.length === 0 || rangeStart === null || rangeEnd === null) return [];
+
+        const inRange = fileSlots.filter((s) => s.startMinutes >= rangeStart && s.endMinutes <= rangeEnd);
+        if (inRange.length === 0) return [];
+
+        const chain = [];
+        // 1. Pick first slot: match rangeStart (highest count), else earliest startMinutes (highest count)
+        const exactFirst = inRange.filter((s) => s.startMinutes === rangeStart);
+        let current = null;
+        if (exactFirst.length > 0) {
+          exactFirst.sort((a, b) => b.count - a.count || a.endMinutes - b.endMinutes);
+          current = exactFirst[0];
+        } else {
+          inRange.sort((a, b) => a.startMinutes - b.startMinutes || b.count - a.count);
+          current = inRange[0];
+        }
+
+        chain.push(current);
+
+        // 2. Repeatedly pick next non-overlapping slot
+        let guard = 0;
+        while (current && current.endMinutes < rangeEnd && guard < 30) {
+          guard += 1;
+          const remaining = inRange.filter((s) => s.startMinutes >= current.endMinutes);
+          if (remaining.length === 0) break;
+
+          const exactNext = remaining.filter((s) => s.startMinutes === current.endMinutes);
+          if (exactNext.length > 0) {
+            exactNext.sort((a, b) => b.count - a.count || a.endMinutes - b.endMinutes);
+            current = exactNext[0];
+          } else {
+            remaining.sort((a, b) => a.startMinutes - b.startMinutes || b.count - a.count);
+            current = remaining[0];
+          }
+          chain.push(current);
+        }
+
+        return chain;
+      }
+
+      function getDefaultTTRange(inv) {
+        if (inv.minStart === null || inv.maxEnd === null) return { start: null, end: null };
+        const startSet = new Set(inv.startTimes.map((s) => s.minutes));
+        const endSet = new Set(inv.endTimes.map((e) => e.minutes));
+        if (startSet.has(560) && endSet.has(1010)) return { start: 560, end: 1010 }; // 09:20 AM - 04:50 PM
+        if (startSet.has(570) && endSet.has(1020)) return { start: 570, end: 1020 }; // 09:30 AM - 05:00 PM
+        return { start: inv.minStart, end: inv.maxEnd };
+      }
+
+      function getDefaultFRRange(inv) {
+        if (inv.minStart === null || inv.maxEnd === null) return { start: null, end: null };
+        const startSet = new Set(inv.startTimes.map((s) => s.minutes));
+        const endSet = new Set(inv.endTimes.map((e) => e.minutes));
+        // Default Free Rooms to 09:20 AM - 11:50 AM if available
+        if (startSet.has(560) && endSet.has(710)) return { start: 560, end: 710 };
+        if (startSet.has(570) && endSet.has(720)) return { start: 570, end: 720 };
+        return { start: inv.minStart, end: inv.maxEnd };
+      }
+
+      function buildDynamicPresets(inv) {
+        if (inv.minStart === null || inv.maxEnd === null) return [];
+        const startSet = new Set(inv.startTimes.map((s) => s.minutes));
+        const endSet = new Set(inv.endTimes.map((e) => e.minutes));
+        const presets = [];
+
+        const candidates = [
+          { label: '09:20 - 11:50 AM', start: 560, end: 710 },
+          { label: '09:20 AM - 12:00 PM', start: 560, end: 720 },
+          { label: 'Shift A (09:20 - 04:50)', start: 560, end: 1010 },
+          { label: 'Shift B (09:30 - 05:00)', start: 570, end: 1020 },
+        ];
+
+        candidates.forEach((c) => {
+          if (startSet.has(c.start) && endSet.has(c.end)) presets.push(c);
+        });
+
+        presets.unshift({
+          label: `Full 9-5 (${formatMinutesTo12h(inv.minStart)} - ${formatMinutesTo12h(inv.maxEnd)})`,
+          start: inv.minStart,
+          end: inv.maxEnd,
+        });
+
+        return presets;
+      }
+
+      function populateTimeSelects() {
+        const inv = getFileTimeInventory();
+        const scopeWrap = document.getElementById('ttSlotScopeWrap');
+        const selTTStart = document.getElementById('selectTTStart');
+        const selTTEnd = document.getElementById('selectTTEnd');
+        const selFRStart = document.getElementById('selectFRStart');
+        const selFREnd = document.getElementById('selectFREnd');
+
+        if (inv.slots.length === 0) {
+          scopeWrap.classList.add('hidden');
+          const emptyOpt = '<option value="">No 9-5 slots</option>';
+          selTTStart.innerHTML = emptyOpt;
+          selTTEnd.innerHTML = emptyOpt;
+          selFRStart.innerHTML = emptyOpt;
+          selFREnd.innerHTML = emptyOpt;
+          document.getElementById('timePresetsRow').classList.add('hidden');
+          return;
+        }
+
+        if (inv.hasMainSlots) {
+          scopeWrap.classList.remove('hidden');
+          document.querySelectorAll('.tt-scope-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.scope === state.filters.slotScope);
+          });
+        } else {
+          scopeWrap.classList.add('hidden');
+          state.filters.slotScope = 'all';
+        }
+
+        const useMain = state.filters.slotScope === 'main' && inv.hasMainSlots;
+        const ttStarts = useMain ? inv.mainStartTimes : inv.startTimes;
+        const ttEnds = useMain ? inv.mainEndTimes : inv.endTimes;
+
+        selTTStart.innerHTML = ttStarts
+          .map((t) => `<option value="${t.minutes}">${escapeHTML(t.label)} (${t.count})</option>`)
+          .join('');
+        selTTEnd.innerHTML = ttEnds
+          .map((t) => `<option value="${t.minutes}">${escapeHTML(t.label)} (${t.count})</option>`)
+          .join('');
+
+        if (state.filters.startMinutes !== null && ttStarts.some((t) => t.minutes === state.filters.startMinutes)) {
+          selTTStart.value = String(state.filters.startMinutes);
+        } else if (ttStarts.length > 0) {
+          state.filters.startMinutes = ttStarts[0].minutes;
+          selTTStart.value = String(state.filters.startMinutes);
+        }
+
+        if (state.filters.endMinutes !== null && ttEnds.some((t) => t.minutes === state.filters.endMinutes)) {
+          selTTEnd.value = String(state.filters.endMinutes);
+        } else if (ttEnds.length > 0) {
+          state.filters.endMinutes = ttEnds[ttEnds.length - 1].minutes;
+          selTTEnd.value = String(state.filters.endMinutes);
+        }
+
+        // Free Rooms always uses all 9-5 file start/end times
+        selFRStart.innerHTML = inv.startTimes
+          .map((t) => `<option value="${t.minutes}">${escapeHTML(t.label)}</option>`)
+          .join('');
+        selFREnd.innerHTML = inv.endTimes
+          .map((t) => `<option value="${t.minutes}">${escapeHTML(t.label)}</option>`)
+          .join('');
+
+        if (state.freeRooms.startMinutes !== null && inv.startTimes.some((t) => t.minutes === state.freeRooms.startMinutes)) {
+          selFRStart.value = String(state.freeRooms.startMinutes);
+        } else {
+          state.freeRooms.startMinutes = inv.minStart;
+          selFRStart.value = String(inv.minStart);
+        }
+
+        if (state.freeRooms.endMinutes !== null && inv.endTimes.some((t) => t.minutes === state.freeRooms.endMinutes)) {
+          selFREnd.value = String(state.freeRooms.endMinutes);
+        } else {
+          state.freeRooms.endMinutes = inv.maxEnd;
+          selFREnd.value = String(inv.maxEnd);
+        }
+
+        // Render Dynamic Presets for Tab 1
+        const presets = buildDynamicPresets(inv);
+        const presetsRow = document.getElementById('timePresetsRow');
+        presetsRow.classList.remove('hidden');
+        presetsRow.innerHTML = presets
+          .map((p) => `<button class="chip preset" data-pstart="${p.start}" data-pend="${p.end}">${escapeHTML(p.label)}</button>`)
+          .join('');
+        presetsRow.querySelectorAll('.chip.preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.slotScope = 'all';
+            state.filters.startMinutes = parseInt(btn.dataset.pstart, 10);
+            state.filters.endMinutes = parseInt(btn.dataset.pend, 10);
+            populateTimeSelects();
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            renderTimetableResults();
+          });
+        });
+      }
+
+      function syncTimeFrameToUploadedFile(forceDefaults) {
+        const inv = getFileTimeInventory();
+        if (inv.minStart === null || inv.maxEnd === null) {
+          state.filters.startMinutes = null;
+          state.filters.endMinutes = null;
+          state.freeRooms.startMinutes = null;
+          state.freeRooms.endMinutes = null;
+          populateTimeSelects();
+          return;
+        }
+
+        const defTT = getDefaultTTRange(inv);
+        const defFR = getDefaultFRRange(inv);
+
+        if (
+          forceDefaults ||
+          state.filters.startMinutes === null ||
+          state.filters.endMinutes === null ||
+          state.filters.startMinutes >= state.filters.endMinutes
+        ) {
+          state.filters.startMinutes = defTT.start;
+          state.filters.endMinutes = defTT.end;
+        }
+
+        if (
+          forceDefaults ||
+          state.freeRooms.startMinutes === null ||
+          state.freeRooms.endMinutes === null ||
+          state.freeRooms.startMinutes >= state.freeRooms.endMinutes
+        ) {
+          state.freeRooms.startMinutes = defFR.start;
+          state.freeRooms.endMinutes = defFR.end;
+          state.freeRooms.disabledSlotKeys.clear();
+        }
+
+        state.filters.slotScope = inv.hasMainSlots ? 'main' : 'all';
+        populateTimeSelects();
+      }
+
+      // =========================================================================
+      // 8. TIMETABLE FILTER ENGINE
+      // =========================================================================
+      function getContinuousLectureIds(records, minContinuous) {
+        const required = Math.max(2, Number(minContinuous) || 2);
+        const qualifyingIds = new Set();
+        const bySectionDay = new Map();
+
+        records.forEach((rec) => {
+          const key = `${rec.section}|${rec.day || 'DEFAULT'}`;
+          if (!bySectionDay.has(key)) bySectionDay.set(key, []);
+          bySectionDay.get(key).push(rec);
+        });
+
+        bySectionDay.forEach((secRecords) => {
+          const slotMap = new Map();
+          secRecords.forEach((rec) => {
+            const sKey = `${rec.startMinutes}-${rec.endMinutes}`;
+            if (!slotMap.has(sKey)) {
+              slotMap.set(sKey, { startMinutes: rec.startMinutes, endMinutes: rec.endMinutes, records: [] });
+            }
+            slotMap.get(sKey).records.push(rec);
+          });
+
+          const slots = Array.from(slotMap.values()).sort(
+            (a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes
+          );
+
+          let run = [];
+          for (let i = 0; i < slots.length; i += 1) {
+            const curr = slots[i];
+            if (run.length === 0) {
+              run = [curr];
+            } else {
+              const prev = run[run.length - 1];
+              if (prev.endMinutes === curr.startMinutes) {
+                run.push(curr);
+              } else {
+                if (run.length >= required) {
+                  run.forEach((s) => s.records.forEach((r) => qualifyingIds.add(r.id)));
+                }
+                run = [curr];
+              }
+            }
+          }
+          if (run.length >= required) {
+            run.forEach((s) => s.records.forEach((r) => qualifyingIds.add(r.id)));
+          }
+        });
+
+        return qualifyingIds;
+      }
+
+      function applyTimetableFilters(allRecords, filters) {
+        const stuSemMap = buildStudentSemesterMap();
+        const sectionTerms = String(filters.sectionFilter || '')
+          .split(',')
+          .map((t) => t.trim().toUpperCase())
+          .filter(Boolean);
+        const cleanBlock = String(filters.blockFilter || '').trim().toUpperCase();
+        const semFilter = filters.semesterFilter || 'ALL';
+        const batchFilter = filters.batchFilter || 'ALL';
+        const dayFilter = filters.dayFilter || 'ALL';
+
+        const baseFiltered = allRecords.filter((rec) => {
+          if (rec.startMinutes < WINDOW_MIN_START || rec.endMinutes > WINDOW_MAX_END) return false;
+          if (sectionTerms.length > 0 && !sectionTerms.some((term) => rec.section.includes(term))) return false;
+          if (semFilter !== 'ALL' && getEffectiveSemester(rec, stuSemMap) !== semFilter) return false;
+          if (batchFilter !== 'ALL' && rec.batchYear !== batchFilter) return false;
+          if (cleanBlock && String(rec.block || '').toUpperCase() !== cleanBlock) return false;
+          if (dayFilter !== 'ALL' && rec.day !== dayFilter) return false;
+          if (filters.startMinutes !== null && rec.startMinutes < filters.startMinutes) return false;
+          if (filters.endMinutes !== null && rec.endMinutes > filters.endMinutes) return false;
+          return true;
+        });
+
+        let groupProcessed = [];
+        let matchedWindowsCount = 0;
+        const matchedSectionsSet = new Set();
+
+        if (filters.studentGroup === '0') {
+          groupProcessed = baseFiltered.map((rec) => ({
+            ...rec,
+            effectiveSemester: getEffectiveSemester(rec, stuSemMap),
+            pairMatchStatus: 'all_mode',
+            pairMatchLabel: '',
+          }));
+        } else {
+          const windowMap = new Map();
+          baseFiltered.forEach((rec) => {
+            if (rec.studentGroup !== '1' && rec.studentGroup !== '2') return;
+            const winKey = `${rec.section}|${rec.day}|${rec.startMinutes}|${rec.endMinutes}`;
+            if (!windowMap.has(winKey)) {
+              windowMap.set(winKey, { g1: [], g2: [], section: rec.section });
+            }
+            if (rec.studentGroup === '1') windowMap.get(winKey).g1.push(rec);
+            else windowMap.get(winKey).g2.push(rec);
+          });
+
+          windowMap.forEach((bucket) => {
+            const hasBoth = bucket.g1.length > 0 && bucket.g2.length > 0;
+            if (hasBoth) {
+              matchedWindowsCount += 1;
+              matchedSectionsSet.add(bucket.section);
+              bucket.g1.forEach((rec) => {
+                groupProcessed.push({
+                  ...rec,
+                  effectiveSemester: getEffectiveSemester(rec, stuSemMap),
+                  pairMatchStatus: 'matched',
+                  pairMatchLabel: 'Matched Window (Group 1 & Group 2 both available)',
+                });
+              });
+              bucket.g2.forEach((rec) => {
+                groupProcessed.push({
+                  ...rec,
+                  effectiveSemester: getEffectiveSemester(rec, stuSemMap),
+                  pairMatchStatus: 'matched',
+                  pairMatchLabel: 'Matched Window (Group 1 & Group 2 both available)',
+                });
+              });
+            } else if (!filters.onlyMatchedPairs) {
+              const selectedList = filters.studentGroup === '1' ? bucket.g1 : bucket.g2;
+              const otherGroup = filters.studentGroup === '1' ? '2' : '1';
+              selectedList.forEach((rec) => {
+                groupProcessed.push({
+                  ...rec,
+                  effectiveSemester: getEffectiveSemester(rec, stuSemMap),
+                  pairMatchStatus: 'unmatched',
+                  pairMatchLabel: `Group ${filters.studentGroup} only (No Group ${otherGroup} match)`,
+                });
+              });
+            }
+          });
+        }
+
+        let modeFiltered = groupProcessed;
+        if (filters.lectureMode === 'continuous') {
+          const ids = getContinuousLectureIds(groupProcessed, filters.minContinuousCount);
+          modeFiltered = groupProcessed.filter((r) => ids.has(r.id));
+        } else if (filters.lectureMode === 'minimum') {
+          const required = Math.max(1, Number(filters.minLectureCount) || 1);
+          const counts = new Map();
+          groupProcessed.forEach((r) => counts.set(r.section, (counts.get(r.section) || 0) + 1));
+          modeFiltered = groupProcessed.filter((r) => (counts.get(r.section) || 0) >= required);
+        }
+
+        const sorted = [...modeFiltered].sort((a, b) => {
+          if (filters.sortBy === 'roomNumber') {
+            const rDiff = naturalCompare(a.roomNumber, b.roomNumber);
+            if (rDiff !== 0) return rDiff;
+            return a.startMinutes - b.startMinutes || a.section.localeCompare(b.section);
+          }
+          const dA = DAY_ORDER[a.day] || 99;
+          const dB = DAY_ORDER[b.day] || 99;
+          if (dA !== dB) return dA - dB;
+          if (a.startMinutes !== b.startMinutes) return a.startMinutes - b.startMinutes;
+          if (a.section !== b.section) return a.section.localeCompare(b.section);
+          return String(a.studentGroup).localeCompare(String(b.studentGroup));
+        });
+
+        const secMap = new Map();
+        sorted.forEach((rec) => {
+          if (!secMap.has(rec.section)) {
+            secMap.set(rec.section, {
+              section: rec.section,
+              batchYear: rec.batchYear,
+              semester: rec.effectiveSemester,
+              lectureCount: 0,
+              rooms: new Set(),
+              blocks: new Set(),
+              groups: new Set(),
+              hasMatchedPair: false,
+              earliestStart: rec.startMinutes,
+              latestEnd: rec.endMinutes,
+              earliestStartLabel: rec.startTime,
+              latestEndLabel: rec.endTime,
+            });
+          }
+          const entry = secMap.get(rec.section);
+          entry.lectureCount += 1;
+          entry.rooms.add(rec.roomNumber);
+          entry.blocks.add(rec.block);
+          entry.groups.add(rec.studentGroup);
+          if (rec.pairMatchStatus === 'matched') entry.hasMatchedPair = true;
+          if (rec.startMinutes < entry.earliestStart) {
+            entry.earliestStart = rec.startMinutes;
+            entry.earliestStartLabel = rec.startTime;
+          }
+          if (rec.endMinutes > entry.latestEnd) {
+            entry.latestEnd = rec.endMinutes;
+            entry.latestEndLabel = rec.endTime;
+          }
+        });
+
+        const uniqueSections = Array.from(secMap.values())
+          .map((s) => ({
+            ...s,
+            rooms: Array.from(s.rooms).sort(naturalCompare),
+            blocks: Array.from(s.blocks).sort(),
+            groups: Array.from(s.groups).sort(),
+          }))
+          .sort((a, b) => a.section.localeCompare(b.section));
+
+        return {
+          filteredRecords: sorted,
+          uniqueSections,
+          stats: {
+            totalLectures: sorted.length,
+            uniqueSectionsCount: uniqueSections.length,
+            matchedWindowsCount,
+            matchedSectionsCount: matchedSectionsSet.size,
+          },
+        };
+      }
+
+      // =========================================================================
+      // 9. UI HELPERS (TOAST, LOADING, INLINE ERRORS, CONFIRM)
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, type) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = `toast ${type === 'error' ? 'error' : ''}`;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function showInlineError(target, msg) {
+        const banner = document.getElementById(target === 'stu' ? 'stuErrorBanner' : 'ttErrorBanner');
+        const msgEl = document.getElementById(target === 'stu' ? 'stuErrorMsg' : 'ttErrorMsg');
+        if (!msg) {
+          banner.classList.add('hidden');
+          return;
+        }
+        msgEl.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      function setLoading(show, text) {
+        document.getElementById('loadingText').textContent = text || 'Reading & parsing file...';
+        document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        state.confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 10. TAB 1: TIMETABLE RENDERING + UNIFIED SCRUBBER (TIME & ROOM)
+      // =========================================================================
+      function renderTimetableSummary() {
+        const summary = state.timetableData?.summary;
+        const box = document.getElementById('ttSummaryBox');
+        const clearBtn = document.getElementById('btnClearTT');
+        const uploadLbl = document.getElementById('ttUploadLbl');
+
+        if (!summary) {
+          box.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+          uploadLbl.textContent = 'Upload CSV / XLSX';
+          return;
+        }
+
+        box.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        uploadLbl.textContent = 'Replace CSV / XLSX';
+
+        document.getElementById('ttSumFile').textContent = `File: ${summary.fileName}`;
+        document.getElementById('ttSumValid').textContent = `Valid: ${summary.validCount.toLocaleString()}`;
+        document.getElementById('ttSumInvalid').textContent = `Invalid: ${summary.invalidCount.toLocaleString()}`;
+        document.getElementById('ttSumDupes').textContent = `Dupes Skipped: ${summary.duplicatesSkipped.toLocaleString()}`;
+
+        const extraEl = document.getElementById('ttSumExtra');
+        if (summary.extraColumns && summary.extraColumns.length > 0) {
+          extraEl.textContent = `Preserved extra columns: ${summary.extraColumns.join(', ')}`;
+          extraEl.classList.remove('hidden');
+        } else {
+          extraEl.classList.add('hidden');
+        }
+
+        const btnInvalid = document.getElementById('btnToggleInvalidTT');
+        const invList = document.getElementById('ttInvalidList');
+        if (summary.invalidCount > 0 && summary.invalidSamples && summary.invalidSamples.length > 0) {
+          btnInvalid.classList.remove('hidden');
+          invList.innerHTML = summary.invalidSamples
+            .map((inv) => `<p>Row ${inv.rowNumber}: ${escapeHTML(inv.reason)}</p>`)
+            .join('');
+        } else {
+          btnInvalid.classList.add('hidden');
+          invList.classList.add('hidden');
+        }
+      }
+
+      function renderDynamicFilterOptions() {
+        const records = state.timetableData?.records || [];
+        const stuSemMap = buildStudentSemesterMap();
+
+        // Semester / Term Dropdown
+        const semSet = new Set();
+        const batchSet = new Set();
+        const daySet = new Set();
+
+        records.forEach((r) => {
+          const effSem = getEffectiveSemester(r, stuSemMap);
+          if (effSem) semSet.add(effSem);
+          if (r.batchYear) batchSet.add(r.batchYear);
+          if (r.day) daySet.add(r.day);
+        });
+
+        const semSelect = document.getElementById('selectSemesterFilter');
+        const sortedSems = Array.from(semSet).sort(naturalCompare);
+        semSelect.innerHTML =
+          '<option value="ALL">All Semesters / Terms</option>' +
+          sortedSems.map((s) => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+        semSelect.value = sortedSems.includes(state.filters.semesterFilter) ? state.filters.semesterFilter : 'ALL';
+        state.filters.semesterFilter = semSelect.value;
+
+        // Batch Chips
+        const batchWrap = document.getElementById('batchChipsWrap');
+        const batchRow = document.getElementById('batchChipsRow');
+        const sortedBatches = Array.from(batchSet).sort((a, b) => b.localeCompare(a));
+        if (sortedBatches.length > 0) {
+          batchWrap.classList.remove('hidden');
+          batchRow.innerHTML = [
+            `<button class="chip batch-chip ${state.filters.batchFilter === 'ALL' ? 'active' : ''}" data-batch="ALL">All Batches</button>`,
+            ...sortedBatches.map(
+              (b) => `<button class="chip batch-chip ${state.filters.batchFilter === b ? 'active' : ''}" data-batch="${escapeHTML(b)}">Batch ${escapeHTML(b)}</button>`
+            ),
+          ].join('');
+          batchRow.querySelectorAll('.batch-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.filters.batchFilter = btn.dataset.batch;
+              state.pagination.ttVisibleCount = PAGE_SIZE;
+              renderDynamicFilterOptions();
+              renderTimetableResults();
+            });
+          });
+        } else {
+          batchWrap.classList.add('hidden');
+        }
+
+        // Day Chips
+        const dayWrap = document.getElementById('dayFilterWrap');
+        const dayRow = document.getElementById('dayChipsRow');
+        const sortedDays = Array.from(daySet).sort((a, b) => (DAY_ORDER[a] || 99) - (DAY_ORDER[b] || 99) || a.localeCompare(b));
+        if (sortedDays.length > 0) {
+          dayWrap.classList.remove('hidden');
+          dayRow.innerHTML = [
+            `<button class="chip day-chip ${state.filters.dayFilter === 'ALL' ? 'active' : ''}" data-day="ALL">All Days</button>`,
+            ...sortedDays.map(
+              (d) => `<button class="chip day-chip ${state.filters.dayFilter === d ? 'active' : ''}" data-day="${escapeHTML(d)}">${escapeHTML(d)}</button>`
+            ),
+          ].join('');
+          dayRow.querySelectorAll('.day-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.filters.dayFilter = btn.dataset.day;
+              state.pagination.ttVisibleCount = PAGE_SIZE;
+              renderDynamicFilterOptions();
+              renderTimetableResults();
+            });
+          });
+        } else {
+          dayWrap.classList.add('hidden');
+        }
+      }
+
+      function renderSlotRowHTML(item, showSectionBadge) {
+        const gBadgeClass = item.studentGroup === '1' ? 'badge-g1' : item.studentGroup === '2' ? 'badge-g2' : 'badge-g0';
+        const gLabel = item.studentGroup === '0' ? 'All (G0)' : `Group ${item.studentGroup}`;
+        const extras = Object.entries(item.extraColumns || {}).filter(([, v]) => String(v || '').trim() !== '');
+        const subText = item.subject !== 'N/A' ? item.subject : item.courseCode !== 'N/A' ? item.courseCode : 'Lecture';
+        const codeSuffix = item.subject !== 'N/A' && item.courseCode !== 'N/A' ? ` (${item.courseCode})` : '';
+
+        return `
+          <div class="slot-row">
+            <div class="slot-top">
+              <span class="slot-time">${escapeHTML(item.startTime)} - ${escapeHTML(item.endTime)}</span>
+              <div class="badge-row">
+                ${showSectionBadge ? `<span class="badge badge-sec">${escapeHTML(item.section)}</span>` : ''}
+                <span class="badge badge-room">${escapeHTML(item.roomNumber)} (Blk ${escapeHTML(item.block)})</span>
+                <span class="badge ${gBadgeClass}">${gLabel}</span>
+                ${item.day ? `<span class="badge badge-day">${escapeHTML(item.day)}</span>` : ''}
+              </div>
+            </div>
+            ${
+              item.pairMatchLabel
+                ? `<div class="badge ${item.pairMatchStatus === 'matched' ? 'badge-matched' : 'badge-unmatched'}">${escapeHTML(item.pairMatchLabel)}</div>`
+                : ''
+            }
+            <div class="slot-subject">${escapeHTML(subText)}${escapeHTML(codeSuffix)}</div>
+            <div class="slot-teacher">Teacher: ${escapeHTML(item.teacherName)} (${escapeHTML(item.teacherId)})</div>
+            ${
+              extras.length > 0
+                ? `<details class="extra-details">
+                    <summary>More details (${extras.length})</summary>
+                    <div class="extra-grid">
+                      ${extras.map(([k, v]) => `<span><strong>${escapeHTML(k)}:</strong> ${escapeHTML(v)}</span>`).join('')}
+                    </div>
+                  </details>`
+                : ''
+            }
+          </div>`;
+      }
+
+      function buildScrubberGroups(records, mode) {
+        const map = new Map();
+        records.forEach((rec) => {
+          const key = mode === 'time' ? `${rec.startMinutes}|${rec.endMinutes}` : rec.roomNumber;
+          const label = mode === 'time' ? `${rec.startTime} - ${rec.endTime}` : `Room ${rec.roomNumber}`;
+          const shortLabel = mode === 'time' ? rec.startTime : rec.roomNumber;
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              label,
+              shortLabel,
+              sortVal: mode === 'time' ? rec.startMinutes : rec.roomNumber,
+              items: [],
+              sections: new Set(),
+            });
+          }
+          const g = map.get(key);
+          g.items.push(rec);
+          g.sections.add(rec.section);
+        });
+
+        const groups = Array.from(map.values());
+        if (mode === 'time') {
+          groups.sort((a, b) => a.sortVal - b.sortVal);
+        } else {
+          groups.sort((a, b) => naturalCompare(a.sortVal, b.sortVal));
+        }
+        return groups;
+      }
+
+      function updateScrubberUI() {
+        const sc = state.scrubber;
+        const panel = document.getElementById('groupScrubberPanel');
+        if (!sc.groups || sc.groups.length === 0) {
+          panel.classList.add('hidden');
+          return;
+        }
+
+        panel.classList.remove('hidden');
+        if (sc.activeIndex >= sc.groups.length) sc.activeIndex = 0;
+        if (sc.activeIndex < 0) sc.activeIndex = 0;
+
+        const curr = sc.groups[sc.activeIndex];
+        const noun = sc.mode === 'time' ? 'Slot' : 'Room';
+
+        document.getElementById('scrubberActiveLabel').textContent = curr.label;
+        document.getElementById('scrubberMetaText').textContent =
+          `${noun} ${sc.activeIndex + 1} of ${sc.groups.length} • ${curr.items.length} lecture${curr.items.length === 1 ? '' : 's'} • ${curr.sections.size} sec${curr.sections.size === 1 ? '' : 's'}`;
+        document.getElementById('scrubberSingleLabel').textContent = `Single ${noun}`;
+        document.getElementById('toggleSingleGroupView').checked = sc.singleMode;
+
+        const rangeEl = document.getElementById('groupScrubberRange');
+        rangeEl.min = '0';
+        rangeEl.max = String(Math.max(0, sc.groups.length - 1));
+        rangeEl.value = String(sc.activeIndex);
+
+        document.getElementById('btnScrubberPrev').disabled = sc.activeIndex <= 0;
+        document.getElementById('btnScrubberNext').disabled = sc.activeIndex >= sc.groups.length - 1;
+
+        const pillsRow = document.getElementById('scrubberPillsRow');
+        pillsRow.innerHTML = sc.groups
+          .map(
+            (g, i) =>
+              `<button class="chip scrubber-pill ${i === sc.activeIndex ? 'active' : ''}" data-sidx="${i}">${escapeHTML(g.shortLabel)} (${g.items.length})</button>`
+          )
+          .join('');
+
+        pillsRow.querySelectorAll('.scrubber-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectScrubberGroup(parseInt(btn.dataset.sidx, 10), true);
+          });
+        });
+
+        const activePill = pillsRow.querySelector('.scrubber-pill.active');
+        if (activePill && activePill.scrollIntoView) {
+          activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      function selectScrubberGroup(index, shouldScroll) {
+        const sc = state.scrubber;
+        if (!sc.groups || sc.groups.length === 0) return;
+        const clamped = Math.max(0, Math.min(sc.groups.length - 1, index));
+        sc.activeIndex = clamped;
+
+        if (sc.singleMode) {
+          renderTimetableResults();
+          return;
+        }
+
+        updateScrubberUI();
+        if (shouldScroll) {
+          const targetEl = document.getElementById(`scrubber-group-${clamped}`);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            targetEl.classList.add('group-card-highlight');
+            setTimeout(() => targetEl.classList.remove('group-card-highlight'), 1000);
+          }
+        }
+      }
+
+      function renderTimetableResults() {
+        const records = state.timetableData?.records || [];
+        const res = applyTimetableFilters(records, state.filters);
+        state.lastFilteredTT = res;
+
+        document.getElementById('statLectures').textContent = res.stats.totalLectures.toLocaleString();
+        document.getElementById('statSections').textContent = res.stats.uniqueSectionsCount.toLocaleString();
+
+        const hasData = res.filteredRecords.length > 0;
+        document.getElementById('btnExportCSV').disabled = !hasData;
+        document.getElementById('btnExportXLSX').disabled = !hasData;
+
+        // Group 1 / Group 2 info box
+        const groupInfo = document.getElementById('groupMatchInfo');
+        if (state.filters.studentGroup !== '0') {
+          groupInfo.classList.remove('hidden');
+          document.getElementById('groupMatchText').textContent =
+            `Checking BOTH Group 1 & Group 2 inside ${formatMinutesTo12h(state.filters.startMinutes)} - ${formatMinutesTo12h(state.filters.endMinutes)}. Matched windows: ${res.stats.matchedWindowsCount} (${res.stats.matchedSectionsCount} sections).`;
+        } else {
+          groupInfo.classList.add('hidden');
+        }
+
+        const container = document.getElementById('ttResultsContainer');
+        const loadMoreBtn = document.getElementById('btnLoadMoreTT');
+        const scrubberPanel = document.getElementById('groupScrubberPanel');
+
+        if (records.length === 0) {
+          scrubberPanel.classList.add('hidden');
+          loadMoreBtn.classList.add('hidden');
+          container.innerHTML = `<div class="empty-state"><h3>No Timetable Uploaded</h3><p>Upload a CSV or Excel (.xlsx) timetable file, or tap Sample to load test data.</p></div>`;
+          return;
+        }
+
+        if (res.filteredRecords.length === 0) {
+          scrubberPanel.classList.add('hidden');
+          loadMoreBtn.classList.add('hidden');
+          container.innerHTML = `<div class="empty-state"><h3>No Matching Lectures Found</h3><p>Try adjusting your section, block, day, 9-5 time frame, or student group filters.</p></div>`;
+          return;
+        }
+
+        // VIEW: Unique Sections
+        if (state.filters.viewMode === 'uniqueSections') {
+          scrubberPanel.classList.add('hidden');
+          const visible = res.uniqueSections.slice(0, state.pagination.ttVisibleCount);
+          container.innerHTML = visible
+            .map(
+              (s) => `
+            <div class="flat-card">
+              <div class="slot-top">
+                <span class="badge badge-sec" style="font-size:12.5px;padding:4px 9px;">Section ${escapeHTML(s.section)}</span>
+                <span class="slot-time">${s.lectureCount} Lecture${s.lectureCount === 1 ? '' : 's'}</span>
+              </div>
+              <div class="slot-teacher" style="margin-top:6px;">
+                <strong>Window:</strong> ${escapeHTML(s.earliestStartLabel)} - ${escapeHTML(s.latestEndLabel)}
+                ${s.semester ? ` &bull; <strong>Term:</strong> ${escapeHTML(s.semester)}` : ''}
+              </div>
+              <div class="slot-teacher">
+                <strong>Blocks:</strong> ${escapeHTML(s.blocks.join(', '))} &bull; <strong>Rooms:</strong> ${escapeHTML(s.rooms.join(', '))}
+              </div>
+              <div class="slot-teacher">
+                <strong>Groups:</strong> ${escapeHTML(s.groups.map((g) => (g === '0' ? 'All (0)' : 'Group ' + g)).join(', '))}
+              </div>
+            </div>`
+            )
+            .join('');
+
+          const rem = res.uniqueSections.length - visible.length;
+          if (rem > 0) {
+            loadMoreBtn.textContent = `Load More Sections (${rem.toLocaleString()} remaining)`;
+            loadMoreBtn.classList.remove('hidden');
+          } else {
+            loadMoreBtn.classList.add('hidden');
+          }
+          return;
+        }
+
+        // VIEW: Lectures -> GROUP BY TIME OR BY ROOM (with Sticky Scrubber)
+        if (state.filters.groupBy === 'time' || state.filters.groupBy === 'room') {
+          state.scrubber.mode = state.filters.groupBy;
+          state.scrubber.groups = buildScrubberGroups(res.filteredRecords, state.filters.groupBy);
+          updateScrubberUI();
+          loadMoreBtn.classList.add('hidden');
+
+          const groupsToRender = state.scrubber.singleMode
+            ? [{ g: state.scrubber.groups[state.scrubber.activeIndex], origIdx: state.scrubber.activeIndex }]
+            : state.scrubber.groups.map((g, origIdx) => ({ g, origIdx }));
+
+          container.innerHTML = groupsToRender
+            .map(({ g, origIdx }) => {
+              const isExpanded = state.scrubber.expandedKeys.has(g.key);
+              const limit = isExpanded ? g.items.length : PER_GROUP_LIMIT;
+              const shown = g.items.slice(0, limit);
+              const rem = g.items.length - shown.length;
+
+              return `
+                <div id="scrubber-group-${origIdx}" class="section-card scrubber-group-card">
+                  <div class="section-card-head">
+                    <div class="section-card-title">
+                      <span>${escapeHTML(g.label)}</span>
+                      <span class="section-meta-pill">${g.sections.size} Sec${g.sections.size === 1 ? '' : 's'}</span>
+                    </div>
+                    <span class="section-count-badge">${g.items.length} Lec${g.items.length === 1 ? '' : 's'}</span>
+                  </div>
+                  <div class="section-card-body">
+                    ${shown.map((rec) => renderSlotRowHTML(rec, true)).join('')}
+                  </div>
+                  ${
+                    rem > 0
+                      ? `<button class="show-more-group-btn" data-expand-key="${escapeHTML(g.key)}">Show all ${g.items.length} lectures (+${rem} more)</button>`
+                      : ''
+                  }
+                </div>`;
+            })
+            .join('');
+
+          container.querySelectorAll('.show-more-group-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.scrubber.expandedKeys.add(btn.dataset.expandKey);
+              renderTimetableResults();
+            });
+          });
+          return;
+        }
+
+        // Hide scrubber for Section & Flat views
+        scrubberPanel.classList.add('hidden');
+
+        // VIEW: Lectures -> GROUP BY SECTION (Default)
+        if (state.filters.groupBy === 'section') {
+          const secMap = new Map();
+          res.filteredRecords.forEach((rec) => {
+            if (!secMap.has(rec.section)) secMap.set(rec.section, []);
+            secMap.get(rec.section).push(rec);
+          });
+          const entries = Array.from(secMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+          const visible = entries.slice(0, state.pagination.ttVisibleCount);
+
+          container.innerHTML = visible
+            .map(([secName, items]) => {
+              const semTag = items[0]?.effectiveSemester || '';
+              return `
+                <div class="section-card">
+                  <div class="section-card-head">
+                    <div class="section-card-title">
+                      <span>Section ${escapeHTML(secName)}</span>
+                      ${semTag ? `<span class="section-meta-pill">${escapeHTML(semTag)}</span>` : ''}
+                    </div>
+                    <span class="section-count-badge">${items.length} Lec${items.length === 1 ? '' : 's'}</span>
+                  </div>
+                  <div class="section-card-body">
+                    ${items.map((rec) => renderSlotRowHTML(rec, false)).join('')}
+                  </div>
+                </div>`;
+            })
+            .join('');
+
+          const rem = entries.length - visible.length;
+          if (rem > 0) {
+            loadMoreBtn.textContent = `Load More Sections (${rem.toLocaleString()} remaining)`;
+            loadMoreBtn.classList.remove('hidden');
+          } else {
+            loadMoreBtn.classList.add('hidden');
+          }
+          return;
+        }
+
+        // VIEW: Lectures -> FLAT
+        const visible = res.filteredRecords.slice(0, state.pagination.ttVisibleCount);
+        container.innerHTML = visible
+          .map((rec) => `<div class="flat-card" style="padding:0;overflow:hidden;">${renderSlotRowHTML(rec, true)}</div>`)
+          .join('');
+
+        const rem = res.filteredRecords.length - visible.length;
+        if (rem > 0) {
+          loadMoreBtn.textContent = `Load More Lectures (${rem.toLocaleString()} remaining)`;
+          loadMoreBtn.classList.remove('hidden');
+        } else {
+          loadMoreBtn.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 11. TAB 2: FREE ROOM FINDER (9-5 SEQUENTIAL SLOTS + TRUE OVERLAP CHECK)
+      // =========================================================================
+      function getFreeRoomDatasetMeta() {
+        const records = state.timetableData?.records || [];
+        const daySet = new Set();
+        const roomMap = new Map();
+
+        records.forEach((r) => {
+          if (r.day) daySet.add(r.day);
+          if (r.roomNumber && !roomMap.has(r.roomNumber)) {
+            roomMap.set(r.roomNumber, parseRoomInfo(r.roomNumber));
+          }
+        });
+
+        const inv = getFileTimeInventory();
+        const days = Array.from(daySet).sort((a, b) => (DAY_ORDER[a] || 99) - (DAY_ORDER[b] || 99) || a.localeCompare(b));
+        const rooms = Array.from(roomMap.values()).sort((a, b) => naturalCompare(a.raw, b.raw));
+        return { records, days, inv, rooms, roomMap };
+      }
+
+      function buildRoomDayLecturesIndex(records, activeDay) {
+        const map = new Map();
+        records.forEach((r) => {
+          if (activeDay && r.day && r.day !== activeDay) return;
+          if (!map.has(r.roomNumber)) map.set(r.roomNumber, []);
+          map.get(r.roomNumber).push(r);
+        });
+        return map;
+      }
+
+      function getOverlappingLectures(roomDayIndex, roomRaw, slot) {
+        const list = roomDayIndex.get(roomRaw);
+        if (!list || list.length === 0) return [];
+        return list.filter((lec) => lec.startMinutes < slot.endMinutes && lec.endMinutes > slot.startMinutes);
+      }
+
+      function getFreeRoomsForSlot(allRooms, roomDayIndex, slot) {
+        return allRooms.filter((rm) => getOverlappingLectures(roomDayIndex, rm.raw, slot).length === 0);
+      }
+
+      function renderFreeRoomsTab() {
+        const records = state.timetableData?.records || [];
+        const noDataEl = document.getElementById('frNoDataPrompt');
+        const mainWrap = document.getElementById('frMainWrap');
+
+        if (records.length === 0) {
+          noDataEl.classList.remove('hidden');
+          mainWrap.classList.add('hidden');
+          return;
+        }
+
+        noDataEl.classList.add('hidden');
+        mainWrap.classList.remove('hidden');
+
+        const meta = getFreeRoomDatasetMeta();
+        const fr = state.freeRooms;
+
+        if (meta.days.length > 0 && (!fr.day || !meta.days.includes(fr.day))) {
+          fr.day = meta.days[0];
+        }
+
+        // Day chips
+        const dayRow = document.getElementById('frDayChipsRow');
+        if (meta.days.length === 0) {
+          dayRow.innerHTML = `<span class="chip active">All Schedule</span>`;
+        } else {
+          dayRow.innerHTML = meta.days
+            .map((d) => `<button class="chip fr-day-chip ${fr.day === d ? 'active' : ''}" data-frday="${escapeHTML(d)}">${escapeHTML(d)}</button>`)
+            .join('');
+          dayRow.querySelectorAll('.fr-day-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              fr.day = btn.dataset.frday;
+              fr.expandedNearbySlots.clear();
+              fr.visibleFreeCount = FR_PAGE_SIZE;
+              renderFreeRoomsTab();
+            });
+          });
+        }
+
+        // Dynamic 9-5 Presets for Free Rooms
+        const frPresetsRow = document.getElementById('frPresetsRow');
+        const presets = buildDynamicPresets(meta.inv);
+        if (presets.length === 0) {
+          frPresetsRow.classList.add('hidden');
+        } else {
+          frPresetsRow.classList.remove('hidden');
+          frPresetsRow.innerHTML = presets
+            .map((p) => `<button class="chip preset fr-preset-btn" data-pstart="${p.start}" data-pend="${p.end}">${escapeHTML(p.label)}</button>`)
+            .join('');
+          frPresetsRow.querySelectorAll('.fr-preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              fr.startMinutes = parseInt(btn.dataset.pstart, 10);
+              fr.endMinutes = parseInt(btn.dataset.pend, 10);
+              fr.disabledSlotKeys.clear();
+              fr.visibleFreeCount = FR_PAGE_SIZE;
+              populateTimeSelects();
+              renderFreeRoomsTab();
+            });
+          });
+        }
+
+        const sequentialSlots = buildSequentialFileSlots(meta.inv.slots, fr.startMinutes, fr.endMinutes);
+        const slotWrap = document.getElementById('frSlotChipsWrap');
+        if (sequentialSlots.length === 0) {
+          slotWrap.innerHTML = `<span style="font-size:12px;color:var(--text-muted);">No sequential 9:00 AM &ndash; 5:00 PM file slots fit inside this range.</span>`;
+        } else {
+          slotWrap.innerHTML = sequentialSlots
+            .map((s) => {
+              const isActive = !fr.disabledSlotKeys.has(s.key);
+              return `<button class="chip fr-slot-chip ${isActive ? 'active' : ''}" data-skey="${escapeHTML(s.key)}">${escapeHTML(s.label)}</button>`;
+            })
+            .join('');
+
+          slotWrap.querySelectorAll('.fr-slot-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const k = btn.dataset.skey;
+              if (fr.disabledSlotKeys.has(k)) fr.disabledSlotKeys.delete(k);
+              else fr.disabledSlotKeys.add(k);
+              fr.visibleFreeCount = FR_PAGE_SIZE;
+              renderFreeRoomsTab();
+            });
+          });
+        }
+
+        const activeSlots = sequentialSlots.filter((s) => !fr.disabledSlotKeys.has(s.key));
+
+        document.querySelectorAll('.fr-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.frmode === fr.mode));
+        document.getElementById('frByTimeControls').classList.toggle('hidden', fr.mode !== 'byTime');
+        document.getElementById('frByRoomControls').classList.toggle('hidden', fr.mode !== 'byRoom');
+
+        const cleanBlock = String(fr.block || '').trim().toUpperCase();
+        const scopedRooms = cleanBlock ? meta.rooms.filter((rm) => rm.block === cleanBlock) : meta.rooms;
+        const roomDayIndex = buildRoomDayLecturesIndex(meta.records, fr.day);
+
+        if (fr.mode === 'byTime') {
+          renderFreeRoomsByTime(meta, scopedRooms, roomDayIndex, activeSlots);
+        } else {
+          renderFreeRoomsByRoom(meta, scopedRooms, roomDayIndex, activeSlots);
+        }
+      }
+
+      function renderFreeRoomsByTime(meta, scopedRooms, roomDayIndex, activeSlots) {
+        const fr = state.freeRooms;
+        const container = document.getElementById('frResultsContainer');
+
+        if (activeSlots.length === 0) {
+          container.innerHTML = `<div class="empty-state"><h3>No Active Slots Selected</h3><p>Tap one or more sequential slot chips above (or tap "All On") to check room availability.</p></div>`;
+          return;
+        }
+
+        let html = '';
+        const prefClean = String(fr.preferredRoom || '').trim().toUpperCase();
+
+        if (prefClean) {
+          const prefInfo = meta.roomMap.get(prefClean) || parseRoomInfo(prefClean);
+          html += `
+            <div class="section-card">
+              <div class="section-card-head">
+                <div class="section-card-title">
+                  <span>Preferred Room: ${escapeHTML(prefInfo.raw)}</span>
+                  <span class="section-meta-pill">Blk ${escapeHTML(prefInfo.block)} &bull; Flr ${prefInfo.floor}</span>
+                </div>
+                <span class="section-count-badge">${activeSlots.length} Slot${activeSlots.length === 1 ? '' : 's'}</span>
+              </div>
+              <div class="section-card-body">
+                ${activeSlots
+                  .map((slot) => {
+                    const busyRecs = getOverlappingLectures(roomDayIndex, prefInfo.raw, slot);
+                    if (busyRecs.length === 0) {
+                      return `
+                        <div class="slot-row free-row">
+                          <div class="slot-top">
+                            <span class="slot-time">${escapeHTML(slot.label)}</span>
+                            <span class="badge badge-free">Available &mdash; Stay in ${escapeHTML(prefInfo.raw)}</span>
+                          </div>
+                        </div>`;
+                    }
+                    const freeInSlot = getFreeRoomsForSlot(meta.rooms, roomDayIndex, slot);
+                    const nearby = rankNearbyRooms(prefInfo, freeInSlot, 5);
+                    return `
+                      <div class="slot-row busy-row">
+                        <div class="slot-top">
+                          <span class="slot-time">${escapeHTML(slot.label)}</span>
+                          <span class="badge badge-busy">Occupied</span>
+                        </div>
+                        ${busyRecs
+                          .map(
+                            (r) => `<div style="font-size:12px;color:#991B1B;margin-top:4px;">${escapeHTML(r.startTime)}-${escapeHTML(r.endTime)} &bull; <strong>${escapeHTML(r.section)}</strong> (${escapeHTML(r.courseCode)})</div>`
+                          )
+                          .join('')}
+                        <div class="nearby-box">
+                          <div style="font-size:11.5px;font-weight:800;color:var(--ios-blue-dark);">Closest Free Nearby Rooms:</div>
+                          ${
+                            nearby.length === 0
+                              ? `<div style="font-size:12px;color:var(--text-muted);">No free rooms available during this slot.</div>`
+                              : nearby
+                                  .map(
+                                    (nb) => `
+                                <div class="nearby-item">
+                                  <strong>${escapeHTML(nb.raw)}</strong>
+                                  <span class="badge badge-free">${escapeHTML(nb.proximityLabel)}</span>
+                                </div>`
+                                  )
+                                  .join('')
+                          }
+                        </div>
+                      </div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>`;
+        }
+
+        const fullyFree = scopedRooms.filter((rm) =>
+          activeSlots.every((slot) => getOverlappingLectures(roomDayIndex, rm.raw, slot).length === 0)
+        );
+
+        const partialRooms =
+          activeSlots.length >= 2
+            ? scopedRooms
+                .map((rm) => {
+                  const freeCount = activeSlots.filter(
+                    (slot) => getOverlappingLectures(roomDayIndex, rm.raw, slot).length === 0
+                  ).length;
+                  return { rm, freeCount };
+                })
+                .filter((x) => x.freeCount > 0 && x.freeCount < activeSlots.length)
+                .sort((a, b) => b.freeCount - a.freeCount || naturalCompare(a.rm.raw, b.rm.raw))
+                .slice(0, 15)
+            : [];
+
+        const slotSummaryText = activeSlots.map((s) => s.label).join(' • ');
+
+        html += `
+          <div class="stats-grid">
+            <div class="stat-card green">
+              <div class="stat-val">${fullyFree.length}</div>
+              <div class="stat-lbl">${activeSlots.length === 1 ? 'Free Rooms' : `Fully Free (All ${activeSlots.length} Slots)`}</div>
+            </div>
+            <div class="stat-card ${activeSlots.length >= 2 ? '' : 'slate'}">
+              <div class="stat-val">${activeSlots.length >= 2 ? partialRooms.length : scopedRooms.length - fullyFree.length}</div>
+              <div class="stat-lbl">${activeSlots.length >= 2 ? 'Nearby Switch Plans' : 'Occupied Rooms'}</div>
+            </div>
+          </div>`;
+
+        const visibleFree = fullyFree.slice(0, fr.visibleFreeCount);
+        const remFree = fullyFree.length - visibleFree.length;
+
+        html += `
+          <div class="section-card">
+            <div class="section-card-head green">
+              <div class="section-card-title"><span>Fully Free Rooms</span></div>
+              <span class="section-count-badge" style="color:var(--success);">${fullyFree.length} Rooms</span>
+            </div>
+            <div class="slot-row">
+              <div style="font-size:11.5px;font-weight:700;color:var(--success);margin-bottom:8px;">
+                Free for: ${escapeHTML(slotSummaryText)}
+              </div>
+              ${
+                fullyFree.length === 0
+                  ? `<div style="font-size:12.5px;color:var(--text-muted);">No single room is free across all ${activeSlots.length} selected slots.${activeSlots.length >= 2 ? ' See Nearby Room Switch Plans below!' : ''}</div>`
+                  : `<div class="free-room-grid">
+                      ${visibleFree
+                        .map(
+                          (rm) => `
+                        <button class="free-room-tile" data-inspect-room="${escapeHTML(rm.raw)}">
+                          <div style="font-size:14px;font-weight:800;color:var(--text-main);">${escapeHTML(rm.raw)}</div>
+                          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Block ${escapeHTML(rm.block)} &bull; Floor ${rm.floor}</div>
+                          <div style="font-size:11px;font-weight:700;color:var(--success);margin-top:4px;">Tap for timeline &rsaquo;</div>
+                        </button>`
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </div>
+            ${
+              remFree > 0
+                ? `<button id="btnLoadMoreFreeRooms" class="show-more-group-btn">Load More Free Rooms (${remFree} remaining)</button>`
+                : ''
+            }
+          </div>`;
+
+        if (activeSlots.length >= 2 && partialRooms.length > 0) {
+          html += `<div style="font-size:14px;font-weight:800;color:var(--text-main);margin-top:4px;">Nearby Room Switch Plans</div>`;
+          partialRooms.forEach(({ rm, freeCount }) => {
+            html += `
+              <div class="section-card">
+                <div class="section-card-head amber">
+                  <div class="section-card-title">
+                    <span>Base Room: ${escapeHTML(rm.raw)}</span>
+                    <span class="section-meta-pill">Blk ${escapeHTML(rm.block)} &bull; Flr ${rm.floor}</span>
+                  </div>
+                  <span class="section-count-badge" style="color:var(--warning);">Free ${freeCount}/${activeSlots.length}</span>
+                </div>
+                <div class="section-card-body">
+                  ${activeSlots
+                    .map((slot) => {
+                      const busyRecs = getOverlappingLectures(roomDayIndex, rm.raw, slot);
+                      if (busyRecs.length === 0) {
+                        return `
+                          <div class="slot-row free-row">
+                            <div class="slot-top">
+                              <span class="slot-time">${escapeHTML(slot.label)}</span>
+                              <span class="badge badge-free">${escapeHTML(rm.raw)} (Available)</span>
+                            </div>
+                          </div>`;
+                      }
+                      const freeInSlot = getFreeRoomsForSlot(meta.rooms, roomDayIndex, slot);
+                      const nearby = rankNearbyRooms(rm, freeInSlot, 5);
+                      const best = nearby[0];
+                      return `
+                        <div class="slot-row busy-row">
+                          <div class="slot-top">
+                            <span class="slot-time">${escapeHTML(slot.label)}</span>
+                            ${
+                              best
+                                ? `<span class="badge badge-room">Move to ${escapeHTML(best.raw)} (${escapeHTML(best.proximityLabel)})</span>`
+                                : `<span class="badge badge-busy">No Nearby Free Room</span>`
+                            }
+                          </div>
+                          ${
+                            nearby.length > 1
+                              ? `<details class="extra-details">
+                                  <summary>See top ${nearby.length} nearby free rooms</summary>
+                                  <div class="nearby-box" style="margin-top:6px;">
+                                    ${nearby
+                                      .map(
+                                        (nb) => `
+                                      <div class="nearby-item">
+                                        <strong>${escapeHTML(nb.raw)}</strong>
+                                        <span class="badge badge-free">${escapeHTML(nb.proximityLabel)}</span>
+                                      </div>`
+                                      )
+                                      .join('')}
+                                  </div>
+                                </details>`
+                              : ''
+                          }
+                        </div>`;
+                    })
+                    .join('')}
+                </div>
+              </div>`;
+          });
+        }
+
+        container.innerHTML = html;
+
+        const loadMoreFrBtn = document.getElementById('btnLoadMoreFreeRooms');
+        if (loadMoreFrBtn) {
+          loadMoreFrBtn.addEventListener('click', () => {
+            fr.visibleFreeCount += FR_PAGE_SIZE;
+            renderFreeRoomsTab();
+          });
+        }
+
+        container.querySelectorAll('.free-room-tile').forEach((tile) => {
+          tile.addEventListener('click', () => {
+            fr.mode = 'byRoom';
+            fr.selectedRoom = tile.dataset.inspectRoom;
+            fr.roomQuery = tile.dataset.inspectRoom;
+            document.getElementById('inputFrRoomSearch').value = fr.roomQuery;
+            document.getElementById('btnClearFrRoomSearch').classList.remove('hidden');
+            renderFreeRoomsTab();
+          });
+        });
+      }
+
+      function renderFreeRoomsByRoom(meta, scopedRooms, roomDayIndex, activeSlots) {
+        const fr = state.freeRooms;
+        const q = String(fr.roomQuery || '').trim().toUpperCase();
+        const matchingRooms = q ? scopedRooms.filter((rm) => rm.raw.includes(q)) : scopedRooms;
+
+        const pillsRow = document.getElementById('frRoomMatchPills');
+        if (matchingRooms.length === 0) {
+          pillsRow.innerHTML = `<span style="font-size:12px;color:var(--text-muted);">No matching rooms found.</span>`;
+          document.getElementById('frResultsContainer').innerHTML = `<div class="empty-state"><h3>Room Not Found</h3><p>Try a different room number or clear the Block filter.</p></div>`;
+          return;
+        }
+
+        if (!fr.selectedRoom || !matchingRooms.some((rm) => rm.raw === fr.selectedRoom)) {
+          fr.selectedRoom = matchingRooms[0].raw;
+        }
+
+        pillsRow.innerHTML = matchingRooms
+          .slice(0, 40)
+          .map((rm) => `<button class="chip fr-room-pill ${rm.raw === fr.selectedRoom ? 'active' : ''}" data-rm="${escapeHTML(rm.raw)}">${escapeHTML(rm.raw)}</button>`)
+          .join('');
+
+        pillsRow.querySelectorAll('.fr-room-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            fr.selectedRoom = btn.dataset.rm;
+            fr.expandedNearbySlots.clear();
+            renderFreeRoomsTab();
+          });
+        });
+
+        const container = document.getElementById('frResultsContainer');
+        if (activeSlots.length === 0) {
+          container.innerHTML = `<div class="empty-state"><h3>No Active Slots Selected</h3><p>Select a 9:00 AM &ndash; 5:00 PM range or tap "All On" above to inspect this room's timeline.</p></div>`;
+          return;
+        }
+
+        const activeRoom = matchingRooms.find((rm) => rm.raw === fr.selectedRoom) || matchingRooms[0];
+        let freeSlotsCount = 0;
+        let busySlotsCount = 0;
+        activeSlots.forEach((s) => {
+          if (getOverlappingLectures(roomDayIndex, activeRoom.raw, s).length > 0) busySlotsCount += 1;
+          else freeSlotsCount += 1;
+        });
+
+        container.innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-card green">
+              <div class="stat-val">${freeSlotsCount}</div>
+              <div class="stat-lbl">Free Slots (${escapeHTML(fr.day || 'All')})</div>
+            </div>
+            <div class="stat-card slate">
+              <div class="stat-val">${busySlotsCount}</div>
+              <div class="stat-lbl">Occupied Slots</div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-card-head">
+              <div class="section-card-title">
+                <span>Room ${escapeHTML(activeRoom.raw)}</span>
+                <span class="section-meta-pill">Blk ${escapeHTML(activeRoom.block)} &bull; Flr ${activeRoom.floor}</span>
+              </div>
+              <span class="section-count-badge">${escapeHTML(fr.day || 'All')}</span>
+            </div>
+            <div class="section-card-body">
+              ${activeSlots
+                .map((slot) => {
+                  const busyRecs = getOverlappingLectures(roomDayIndex, activeRoom.raw, slot);
+                  if (busyRecs.length === 0) {
+                    return `
+                      <div class="slot-row free-row">
+                        <div class="slot-top">
+                          <span class="slot-time">${escapeHTML(slot.label)}</span>
+                          <span class="badge badge-free">Available</span>
+                        </div>
+                      </div>`;
+                  }
+                  const isExpanded = fr.expandedNearbySlots.has(slot.key);
+                  let nearbyHTML = '';
+                  if (isExpanded) {
+                    const freeInSlot = getFreeRoomsForSlot(meta.rooms, roomDayIndex, slot);
+                    const nearby = rankNearbyRooms(activeRoom, freeInSlot, 5);
+                    nearbyHTML = `
+                      <div class="nearby-box">
+                        <div style="font-size:11.5px;font-weight:800;color:var(--ios-blue-dark);">Top ${nearby.length} Closest Free Rooms (${escapeHTML(slot.label)}):</div>
+                        ${
+                          nearby.length === 0
+                            ? `<div style="font-size:12px;color:var(--text-muted);">No free rooms available during this slot.</div>`
+                            : nearby
+                                .map(
+                                  (nb) => `
+                              <div class="nearby-item">
+                                <strong>${escapeHTML(nb.raw)}</strong>
+                                <span class="badge badge-free">${escapeHTML(nb.proximityLabel)}</span>
+                              </div>`
+                                )
+                                .join('')
+                        }
+                      </div>`;
+                  }
+
+                  return `
+                    <div class="slot-row busy-row">
+                      <div class="slot-top">
+                        <span class="slot-time">${escapeHTML(slot.label)}</span>
+                        <span class="badge badge-busy">Occupied</span>
+                      </div>
+                      ${busyRecs
+                        .map(
+                          (r) => `
+                        <div style="font-size:12.5px;color:var(--text-main);margin-top:4px;">
+                          <span style="font-size:11.5px;font-weight:700;color:#991B1B;">${escapeHTML(r.startTime)} - ${escapeHTML(r.endTime)}</span> &bull;
+                          <strong>${escapeHTML(r.section)}</strong> &bull; ${escapeHTML(r.courseCode !== 'N/A' ? r.courseCode : r.subject)} &bull; ${r.studentGroup === '0' ? 'All (G0)' : 'Group ' + r.studentGroup}
+                          <div style="font-size:11.5px;color:var(--text-sub);">Teacher: ${escapeHTML(r.teacherName)} (${escapeHTML(r.teacherId)})</div>
+                        </div>`
+                        )
+                        .join('')}
+                      <button class="nearby-btn" data-nearby-slot="${escapeHTML(slot.key)}">
+                        ${isExpanded ? 'Hide Nearby Free Rooms' : 'Find Nearby Free Room'}
+                      </button>
+                      ${nearbyHTML}
+                    </div>`;
+                })
+                .join('')}
+            </div>
+          </div>`;
+
+        container.querySelectorAll('.nearby-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sk = btn.dataset.nearbySlot;
+            if (fr.expandedNearbySlots.has(sk)) fr.expandedNearbySlots.delete(sk);
+            else fr.expandedNearbySlots.add(sk);
+            renderFreeRoomsTab();
+          });
+        });
+      }
+
+      // =========================================================================
+      // 12. TAB 3: STUDENT SEARCH & MODAL
+      // =========================================================================
+      function renderStudentSummary() {
+        const summary = state.studentData?.summary;
+        const box = document.getElementById('stuSummaryBox');
+        const clearBtn = document.getElementById('btnClearStu');
+        const uploadLbl = document.getElementById('stuUploadLbl');
+
+        if (!summary) {
+          box.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+          uploadLbl.textContent = 'Upload CSV / XLSX';
+          return;
+        }
+
+        box.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        uploadLbl.textContent = 'Replace CSV / XLSX';
+
+        document.getElementById('stuSumFile').textContent = summary.sheetName
+          ? `File: ${summary.fileName} • Sheet: ${summary.sheetName}`
+          : `File: ${summary.fileName}`;
+        document.getElementById('stuSumValid').textContent = `Valid: ${summary.validCount.toLocaleString()}`;
+        document.getElementById('stuSumInvalid').textContent = `Invalid: ${summary.invalidCount.toLocaleString()}`;
+        document.getElementById('stuSumDupes').textContent = `Dupes Skipped: ${summary.duplicatesSkipped.toLocaleString()}`;
+
+        const extraEl = document.getElementById('stuSumExtra');
+        if (summary.extraColumns && summary.extraColumns.length > 0) {
+          extraEl.textContent = `Preserved extra columns: ${summary.extraColumns.join(', ')}`;
+          extraEl.classList.remove('hidden');
+        } else {
+          extraEl.classList.add('hidden');
+        }
+      }
+
+      function renderStudentResults() {
+        const students = state.studentData?.records || [];
+        const q = state.studentSearch.query.trim().toLowerCase();
+        const byName = state.studentSearch.searchByName;
+
+        const filtered = !q
+          ? students
+          : students.filter((s) =>
+              byName ? s.studentName.toLowerCase().includes(q) : s.registrationNumber.toLowerCase().includes(q)
+            );
+
+        document.getElementById('stuResultCount').textContent = `Showing ${filtered.length.toLocaleString()} of ${students.length.toLocaleString()} students`;
+
+        const container = document.getElementById('stuResultsContainer');
+        const loadMoreBtn = document.getElementById('btnLoadMoreStu');
+
+        if (students.length === 0) {
+          container.innerHTML = `<div class="empty-state"><h3>No Student Records Uploaded</h3><p>Upload a student CSV or multi-sheet Excel (.xlsx) file, or tap Sample to test.</p></div>`;
+          loadMoreBtn.classList.add('hidden');
+          return;
+        }
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty-state"><h3>No Matching Students</h3><p>Check the registration number or toggle "Search by Student Name".</p></div>`;
+          loadMoreBtn.classList.add('hidden');
+          return;
+        }
+
+        const visible = filtered.slice(0, state.pagination.stuVisibleCount);
+        container.innerHTML = visible
+          .map((stu) => {
+            const extras = Object.entries(stu.extraColumns || {}).filter(([, v]) => String(v || '').trim() !== '');
+            return `
+              <div class="flat-card student-card" data-stuid="${escapeHTML(stu.id)}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:15px;font-weight:700;color:var(--text-main);">${escapeHTML(stu.studentName)}</div>
+                    <div style="font-size:12.5px;font-weight:600;color:var(--ios-blue);margin-top:2px;">Reg No: ${escapeHTML(stu.registrationNumber)}</div>
+                  </div>
+                  <span class="badge badge-room" style="padding:4px 9px;font-size:12px;">${escapeHTML(stu.section)}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-sub);margin-top:6px;">
+                  <strong>Program:</strong> ${escapeHTML(stu.program)}
+                  ${stu.semester ? ` &bull; <strong>Sem:</strong> ${escapeHTML(stu.semester)}` : ''}
+                </div>
+                ${
+                  extras.length > 0
+                    ? `<div class="extra-grid" style="margin-top:6px;padding-top:6px;border-top:1px solid #F1F5F9;">
+                        ${extras.map(([k, v]) => `<span><strong>${escapeHTML(k)}:</strong> ${escapeHTML(v)}</span>`).join('')}
+                      </div>`
+                    : ''
+                }
+                <div style="text-align:right;margin-top:6px;font-size:12px;font-weight:700;color:var(--ios-blue);">
+                  Tap to view section timetable &rsaquo;
+                </div>
+              </div>`;
+          })
+          .join('');
+
+        container.querySelectorAll('.student-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const stu = students.find((s) => s.id === card.dataset.stuid);
+            if (stu) openStudentModal(stu);
+          });
+        });
+
+        const rem = filtered.length - visible.length;
+        if (rem > 0) {
+          loadMoreBtn.textContent = `Load More Students (${rem.toLocaleString()} remaining)`;
+          loadMoreBtn.classList.remove('hidden');
+        } else {
+          loadMoreBtn.classList.add('hidden');
+        }
+      }
+
+      function openStudentModal(stu) {
+        document.getElementById('modalStuName').textContent = stu.studentName;
+        document.getElementById('modalStuSub').textContent = `Reg No: ${stu.registrationNumber} • Section ${stu.section}`;
+
+        const ttRecords = state.timetableData?.records || [];
+        const secTimetable = ttRecords
+          .filter((r) => r.section.toUpperCase() === stu.section.toUpperCase())
+          .sort((a, b) => {
+            const dA = DAY_ORDER[a.day] || 99;
+            const dB = DAY_ORDER[b.day] || 99;
+            if (dA !== dB) return dA - dB;
+            return a.startMinutes - b.startMinutes;
+          });
+
+        const extras = Object.entries(stu.extraColumns || {}).filter(([, v]) => String(v || '').trim() !== '');
+        const profileHTML = `
+          <div class="flat-card" style="margin-bottom:12px;font-size:13px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
+            <div><strong style="color:var(--text-main);">Program:</strong> ${escapeHTML(stu.program)}</div>
+            <div><strong style="color:var(--text-main);">Section:</strong> ${escapeHTML(stu.section)}</div>
+            ${stu.semester ? `<div><strong style="color:var(--text-main);">Semester:</strong> ${escapeHTML(stu.semester)}</div>` : ''}
+            ${extras.map(([k, v]) => `<div><strong style="color:var(--text-main);">${escapeHTML(k)}:</strong> ${escapeHTML(v)}</div>`).join('')}
+          </div>`;
+
+        let ttHTML = `<h4 style="margin:0 0 10px;font-size:15px;font-weight:800;">Section ${escapeHTML(stu.section)} Timetable (${secTimetable.length} lectures)</h4>`;
+
+        if (ttRecords.length === 0) {
+          ttHTML += `<div class="group-info-box">No timetable uploaded yet. Upload a timetable file in the Timetable tab.</div>`;
+        } else if (secTimetable.length === 0) {
+          ttHTML += `<div class="group-info-box">No classes found in the uploaded timetable for section ${escapeHTML(stu.section)}.</div>`;
+        } else {
+          ttHTML += `<div class="section-card"><div class="section-card-body">${secTimetable
+            .map((lec) => renderSlotRowHTML(lec, false))
+            .join('')}</div></div>`;
+        }
+
+        document.getElementById('modalStuBody').innerHTML = profileHTML + ttHTML;
+        document.getElementById('studentModal').classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 13. EXPORT (PURE-JS CSV & SHEETJS EXCEL .XLSX)
+      // =========================================================================
+      function csvEscapeCell(val) {
+        const s = String(val ?? '');
+        if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      }
+
+      async function exportFiltered(format) {
+        const records = state.lastFilteredTT.filteredRecords;
+        if (!records || records.length === 0) {
+          showToast('No filtered records to export.', 'error');
+          return;
+        }
+
+        const headers =
+          state.timetableData?.headers?.length > 0
+            ? state.timetableData.headers
+            : ['RoomNumber', 'Section', 'StartTime', 'EndTime', 'StudentGroup', 'TeacherID', 'TeacherName', 'Subject', 'CourseCode'];
+
+        const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+        if (format === 'csv') {
+          const lines = [headers.map(csvEscapeCell).join(',')];
+          records.forEach((rec) => {
+            const rowVals = headers.map((h) =>
+              csvEscapeCell(rec.originalRow && rec.originalRow[h] !== undefined ? rec.originalRow[h] : '')
+            );
+            lines.push(rowVals.join(','));
+          });
+          const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `filtered_timetable_${ts}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Exported ${records.length.toLocaleString()} lectures to CSV`);
+          return;
+        }
+
+        try {
+          setLoading(true, 'Generating Excel file...');
+          const XLSXLib = await ensureSheetJS();
+          const rows = records.map((rec) => {
+            const obj = {};
+            headers.forEach((h) => {
+              obj[h] = rec.originalRow && rec.originalRow[h] !== undefined ? rec.originalRow[h] : '';
+            });
+            return obj;
+          });
+          const ws = XLSXLib.utils.json_to_sheet(rows, { header: headers });
+          const wb = XLSXLib.utils.book_new();
+          XLSXLib.utils.book_append_sheet(wb, ws, 'Filtered Timetable');
+          XLSXLib.writeFile(wb, `filtered_timetable_${ts}.xlsx`);
+          showToast(`Exported ${records.length.toLocaleString()} lectures to XLSX`);
+        } catch (err) {
+          showToast(err.message || 'Excel export failed. Try Export CSV.', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // =========================================================================
+      // 14. EVENT WIRING & INITIALIZATION
+      // =========================================================================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.getElementById('tabTimetable').classList.toggle('hidden', tab !== 'timetable');
+        document.getElementById('tabFreeRooms').classList.toggle('hidden', tab !== 'freerooms');
+        document.getElementById('tabStudents').classList.toggle('hidden', tab !== 'students');
+
+        document.getElementById('navTimetable').classList.toggle('active', tab === 'timetable');
+        document.getElementById('navFreeRooms').classList.toggle('active', tab === 'freerooms');
+        document.getElementById('navStudents').classList.toggle('active', tab === 'students');
+
+        const subtitles = {
+          timetable: 'Section-Wise Schedule & Semester Filter',
+          freerooms: 'Free Room Finder & Nearby Room Switcher',
+          students: 'Student Directory & Section Schedule',
+        };
+        document.getElementById('headerSub').textContent = subtitles[tab] || '';
+
+        if (tab === 'freerooms') renderFreeRoomsTab();
+      }
+
+      function updateControlButtons() {
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.filters.lectureMode));
+        document.getElementById('continuousConfig').classList.toggle('hidden', state.filters.lectureMode !== 'continuous');
+        document.getElementById('minimumConfig').classList.toggle('hidden', state.filters.lectureMode !== 'minimum');
+
+        document.querySelectorAll('.group-btn').forEach((b) => b.classList.toggle('active', b.dataset.group === state.filters.studentGroup));
+        document.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === state.filters.viewMode));
+        document.getElementById('lectureDisplayControls').classList.toggle('hidden', state.filters.viewMode !== 'lectures');
+        document.querySelectorAll('.groupby-btn').forEach((b) => b.classList.toggle('active', b.dataset.groupby === state.filters.groupBy));
+        document.querySelectorAll('.sort-btn').forEach((b) => b.classList.toggle('active', b.dataset.sort === state.filters.sortBy));
+      }
+
+      async function loadSampleTimetable() {
+        showInlineError('tt', '');
+        const { headers, rows } = matrixToRows(parseCSVText(SAMPLE_TIMETABLE_CSV), '');
+        const processed = processTimetableRows(headers, rows, 'sample_timetable.csv');
+        state.timetableData = processed;
+        state.pagination.ttVisibleCount = PAGE_SIZE;
+        state.scrubber.activeIndex = 0;
+        state.scrubber.expandedKeys.clear();
+        state.freeRooms.disabledSlotKeys.clear();
+        state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+        await dbSet('timetable', processed);
+        syncTimeFrameToUploadedFile(true);
+        renderTimetableSummary();
+        renderDynamicFilterOptions();
+        renderTimetableResults();
+        renderFreeRoomsTab();
+        showToast(`Loaded ${processed.summary.validCount} sample lectures`);
+      }
+
+      async function loadSampleStudents() {
+        showInlineError('stu', '');
+        const { headers, rows } = matrixToRows(parseCSVText(SAMPLE_STUDENTS_CSV), '');
+        const processed = processStudentRows(headers, rows, 'sample_students.csv', '');
+        state.studentData = processed;
+        state.pagination.stuVisibleCount = PAGE_SIZE;
+        await dbSet('students', processed);
+        renderStudentSummary();
+        renderDynamicFilterOptions();
+        renderStudentResults();
+        showToast(`Loaded ${processed.summary.validCount} sample students`);
+      }
+
+      function wireEvents() {
+        document.getElementById('btnCloseGlobalError').addEventListener('click', () => {
+          document.getElementById('globalErrorBar').classList.add('hidden');
+        });
+
+        // Bottom Nav
+        document.getElementById('navTimetable').addEventListener('click', () => switchTab('timetable'));
+        document.getElementById('navFreeRooms').addEventListener('click', () => switchTab('freerooms'));
+        document.getElementById('navStudents').addEventListener('click', () => switchTab('students'));
+
+        // Inline error dismiss
+        document.getElementById('btnDismissTTError').addEventListener('click', () => showInlineError('tt', ''));
+        document.getElementById('btnDismissStuError').addEventListener('click', () => showInlineError('stu', ''));
+
+        // Timetable Upload
+        document.getElementById('ttFileInput').addEventListener('change', async (e) => {
+          const inputEl = e.target;
+          const file = inputEl.files && inputEl.files[0];
+          if (!file) return;
+
+          showInlineError('tt', '');
+          setLoading(true, `Reading & parsing ${file.name}...`);
+          await new Promise((r) => setTimeout(r, 30));
+
+          try {
+            const { headers, rows } = await readUploadedFile(file, 'timetable');
+            const processed = processTimetableRows(headers, rows, file.name);
+            state.timetableData = processed;
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            state.scrubber.activeIndex = 0;
+            state.scrubber.expandedKeys.clear();
+            state.freeRooms.disabledSlotKeys.clear();
+            state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+            await dbSet('timetable', processed);
+            syncTimeFrameToUploadedFile(true);
+            renderTimetableSummary();
+            renderDynamicFilterOptions();
+            renderTimetableResults();
+            renderFreeRoomsTab();
+            if (processed.summary.validCount === 0) {
+              showInlineError('tt', `Loaded "${file.name}" but 0 valid rows were found (${processed.summary.invalidCount} invalid).`);
+            } else {
+              showToast(`Loaded ${processed.summary.validCount.toLocaleString()} valid lectures`);
+            }
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Failed to parse timetable file.';
+            showInlineError('tt', msg);
+            showToast(msg, 'error');
+          } finally {
+            inputEl.value = '';
+            setLoading(false);
+          }
+        });
+
+        document.getElementById('btnSampleTT').addEventListener('click', loadSampleTimetable);
+        document.getElementById('btnFrLoadSample').addEventListener('click', loadSampleTimetable);
+        document.getElementById('btnFrGoToUpload').addEventListener('click', () => switchTab('timetable'));
+
+        document.getElementById('btnClearTT').addEventListener('click', () => {
+          showConfirm('Clear Timetable Data', 'Remove all saved timetable records from this device?', async () => {
+            state.timetableData = null;
+            state.freeRooms.disabledSlotKeys.clear();
+            await dbDelete('timetable');
+            showInlineError('tt', '');
+            syncTimeFrameToUploadedFile(true);
+            renderTimetableSummary();
+            renderDynamicFilterOptions();
+            renderTimetableResults();
+            renderFreeRoomsTab();
+            showToast('Timetable data cleared');
+          });
+        });
+
+        document.getElementById('btnToggleInvalidTT').addEventListener('click', () => {
+          const list = document.getElementById('ttInvalidList');
+          const hidden = list.classList.toggle('hidden');
+          document.getElementById('btnToggleInvalidTT').textContent = hidden ? 'View invalid row details' : 'Hide invalid row details';
+        });
+
+        document.getElementById('btnToggleFilters').addEventListener('click', () => {
+          const body = document.getElementById('filtersBody');
+          const hidden = body.classList.toggle('hidden');
+          document.getElementById('filterArrow').innerHTML = hidden ? '&#9654;' : '&#9660;';
+        });
+
+        document.getElementById('btnResetFilters').addEventListener('click', () => {
+          const inv = getFileTimeInventory();
+          const def = getDefaultTTRange(inv);
+          state.filters = {
+            sectionFilter: '',
+            semesterFilter: 'ALL',
+            batchFilter: 'ALL',
+            blockFilter: '',
+            dayFilter: 'ALL',
+            slotScope: inv.hasMainSlots ? 'main' : 'all',
+            startMinutes: def.start,
+            endMinutes: def.end,
+            lectureMode: 'all',
+            minContinuousCount: 2,
+            minLectureCount: 3,
+            studentGroup: '0',
+            onlyMatchedPairs: true,
+            viewMode: 'lectures',
+            groupBy: 'section',
+            sortBy: 'startTime',
+          };
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          document.getElementById('inputSectionFilter').value = '';
+          document.getElementById('btnClearSectionFilter').classList.add('hidden');
+          document.getElementById('inputBlockFilter').value = '';
+          document.getElementById('btnClearBlockFilter').classList.add('hidden');
+          document.getElementById('inputMinContinuous').value = '2';
+          document.getElementById('inputMinLectures').value = '3';
+          document.getElementById('toggleOnlyMatched').checked = true;
+          populateTimeSelects();
+          updateControlButtons();
+          renderDynamicFilterOptions();
+          renderTimetableResults();
+        });
+
+        // Timetable Filter Inputs
+        const secInput = document.getElementById('inputSectionFilter');
+        const secClear = document.getElementById('btnClearSectionFilter');
+        secInput.addEventListener('input', (e) => {
+          state.filters.sectionFilter = e.target.value;
+          secClear.classList.toggle('hidden', e.target.value.length === 0);
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+        secClear.addEventListener('click', () => {
+          secInput.value = '';
+          state.filters.sectionFilter = '';
+          secClear.classList.add('hidden');
+          renderTimetableResults();
+        });
+
+        const blkInput = document.getElementById('inputBlockFilter');
+        const blkClear = document.getElementById('btnClearBlockFilter');
+        blkInput.addEventListener('input', (e) => {
+          state.filters.blockFilter = e.target.value;
+          blkClear.classList.toggle('hidden', e.target.value.length === 0);
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+        blkClear.addEventListener('click', () => {
+          blkInput.value = '';
+          state.filters.blockFilter = '';
+          blkClear.classList.add('hidden');
+          renderTimetableResults();
+        });
+
+        document.getElementById('selectSemesterFilter').addEventListener('change', (e) => {
+          state.filters.semesterFilter = e.target.value;
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+
+        // Tab 1 Time Scope & Native Dropdowns
+        document.querySelectorAll('.tt-scope-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.slotScope = btn.dataset.scope;
+            populateTimeSelects();
+            renderTimetableResults();
+          });
+        });
+
+        document.getElementById('selectTTStart').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (Number.isNaN(val)) return;
+          state.filters.startMinutes = val;
+          if (state.filters.endMinutes !== null && state.filters.endMinutes <= val) {
+            const inv = getFileTimeInventory();
+            const nextEnd = inv.endTimes.find((t) => t.minutes > val);
+            if (nextEnd) {
+              state.filters.endMinutes = nextEnd.minutes;
+              document.getElementById('selectTTEnd').value = String(nextEnd.minutes);
+            }
+          }
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+
+        document.getElementById('selectTTEnd').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (Number.isNaN(val)) return;
+          if (state.filters.startMinutes !== null && val <= state.filters.startMinutes) {
+            showToast('End time must be later than start time.', 'error');
+            e.target.value = String(state.filters.endMinutes);
+            return;
+          }
+          state.filters.endMinutes = val;
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+
+        // Lecture Mode & Student Group
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.lectureMode = btn.dataset.mode;
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            updateControlButtons();
+            renderTimetableResults();
+          });
+        });
+        document.getElementById('inputMinContinuous').addEventListener('input', (e) => {
+          state.filters.minContinuousCount = parseInt(e.target.value, 10) || 2;
+          renderTimetableResults();
+        });
+        document.getElementById('inputMinLectures').addEventListener('input', (e) => {
+          state.filters.minLectureCount = parseInt(e.target.value, 10) || 1;
+          renderTimetableResults();
+        });
+
+        document.querySelectorAll('.group-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.studentGroup = btn.dataset.group;
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            updateControlButtons();
+            renderTimetableResults();
+          });
+        });
+        document.getElementById('toggleOnlyMatched').addEventListener('change', (e) => {
+          state.filters.onlyMatchedPairs = e.target.checked;
+          state.pagination.ttVisibleCount = PAGE_SIZE;
+          renderTimetableResults();
+        });
+
+        // View / Group / Sort
+        document.querySelectorAll('.view-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.viewMode = btn.dataset.view;
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            updateControlButtons();
+            renderTimetableResults();
+          });
+        });
+        document.querySelectorAll('.groupby-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.groupBy = btn.dataset.groupby;
+            state.scrubber.activeIndex = 0;
+            state.pagination.ttVisibleCount = PAGE_SIZE;
+            updateControlButtons();
+            renderTimetableResults();
+          });
+        });
+        document.querySelectorAll('.sort-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filters.sortBy = btn.dataset.sort;
+            updateControlButtons();
+            renderTimetableResults();
+          });
+        });
+
+        // Unified Scrubber Controls
+        document.getElementById('btnScrubberPrev').addEventListener('click', () => {
+          selectScrubberGroup(state.scrubber.activeIndex - 1, true);
+        });
+        document.getElementById('btnScrubberNext').addEventListener('click', () => {
+          selectScrubberGroup(state.scrubber.activeIndex + 1, true);
+        });
+        document.getElementById('groupScrubberRange').addEventListener('input', (e) => {
+          selectScrubberGroup(parseInt(e.target.value, 10), true);
+        });
+        document.getElementById('toggleSingleGroupView').addEventListener('change', (e) => {
+          state.scrubber.singleMode = e.target.checked;
+          renderTimetableResults();
+        });
+
+        // Export & Load More
+        document.getElementById('btnExportCSV').addEventListener('click', () => exportFiltered('csv'));
+        document.getElementById('btnExportXLSX').addEventListener('click', () => exportFiltered('xlsx'));
+        document.getElementById('btnLoadMoreTT').addEventListener('click', () => {
+          state.pagination.ttVisibleCount += PAGE_SIZE;
+          renderTimetableResults();
+        });
+
+        // Tab 2: Free Rooms Controls
+        document.querySelectorAll('.fr-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.freeRooms.mode = btn.dataset.frmode;
+            renderFreeRoomsTab();
+          });
+        });
+
+        document.getElementById('selectFRStart').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (Number.isNaN(val)) return;
+          state.freeRooms.startMinutes = val;
+          if (state.freeRooms.endMinutes !== null && state.freeRooms.endMinutes <= val) {
+            const inv = getFileTimeInventory();
+            const nextEnd = inv.endTimes.find((t) => t.minutes > val);
+            if (nextEnd) {
+              state.freeRooms.endMinutes = nextEnd.minutes;
+              document.getElementById('selectFREnd').value = String(nextEnd.minutes);
+            }
+          }
+          state.freeRooms.disabledSlotKeys.clear();
+          state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+          renderFreeRoomsTab();
+        });
+
+        document.getElementById('selectFREnd').addEventListener('change', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (Number.isNaN(val)) return;
+          if (state.freeRooms.startMinutes !== null && val <= state.freeRooms.startMinutes) {
+            showToast('End time must be later than start time.', 'error');
+            e.target.value = String(state.freeRooms.endMinutes);
+            return;
+          }
+          state.freeRooms.endMinutes = val;
+          state.freeRooms.disabledSlotKeys.clear();
+          state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+          renderFreeRoomsTab();
+        });
+
+        document.getElementById('btnFrSelectAllSlots').addEventListener('click', () => {
+          state.freeRooms.disabledSlotKeys.clear();
+          state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+          renderFreeRoomsTab();
+        });
+
+        const frBlkInput = document.getElementById('inputFrBlock');
+        const frBlkClear = document.getElementById('btnClearFrBlock');
+        frBlkInput.addEventListener('input', (e) => {
+          state.freeRooms.block = e.target.value;
+          state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+          frBlkClear.classList.toggle('hidden', e.target.value.length === 0);
+          renderFreeRoomsTab();
+        });
+        frBlkClear.addEventListener('click', () => {
+          frBlkInput.value = '';
+          state.freeRooms.block = '';
+          state.freeRooms.visibleFreeCount = FR_PAGE_SIZE;
+          frBlkClear.classList.add('hidden');
+          renderFreeRoomsTab();
+        });
+
+        const frPrefInput = document.getElementById('inputFrPreferredRoom');
+        const frPrefClear = document.getElementById('btnClearFrPreferred');
+        frPrefInput.addEventListener('input', (e) => {
+          state.freeRooms.preferredRoom = e.target.value;
+          frPrefClear.classList.toggle('hidden', e.target.value.length === 0);
+          renderFreeRoomsTab();
+        });
+        frPrefClear.addEventListener('click', () => {
+          frPrefInput.value = '';
+          state.freeRooms.preferredRoom = '';
+          frPrefClear.classList.add('hidden');
+          renderFreeRoomsTab();
+        });
+
+        const frRoomInput = document.getElementById('inputFrRoomSearch');
+        const frRoomClear = document.getElementById('btnClearFrRoomSearch');
+        frRoomInput.addEventListener('input', (e) => {
+          state.freeRooms.roomQuery = e.target.value;
+          frRoomClear.classList.toggle('hidden', e.target.value.length === 0);
+          renderFreeRoomsTab();
+        });
+        frRoomClear.addEventListener('click', () => {
+          frRoomInput.value = '';
+          state.freeRooms.roomQuery = '';
+          frRoomClear.classList.add('hidden');
+          renderFreeRoomsTab();
+        });
+
+        // Tab 3: Student Upload & Search
+        document.getElementById('stuFileInput').addEventListener('change', async (e) => {
+          const inputEl = e.target;
+          const file = inputEl.files && inputEl.files[0];
+          if (!file) return;
+
+          showInlineError('stu', '');
+          setLoading(true, `Reading & parsing ${file.name}...`);
+          await new Promise((r) => setTimeout(r, 30));
+
+          try {
+            const { headers, rows, sheetName } = await readUploadedFile(file, 'students');
+            const processed = processStudentRows(headers, rows, file.name, sheetName);
+            state.studentData = processed;
+            state.pagination.stuVisibleCount = PAGE_SIZE;
+            await dbSet('students', processed);
+            renderStudentSummary();
+            renderDynamicFilterOptions();
+            renderStudentResults();
+            if (processed.summary.validCount === 0) {
+              showInlineError('stu', `Loaded "${file.name}" but 0 valid student rows were found.`);
+            } else {
+              showToast(`Saved ${processed.summary.validCount.toLocaleString()} unique students`);
+            }
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Failed to parse student file.';
+            showInlineError('stu', msg);
+            showToast(msg, 'error');
+          } finally {
+            inputEl.value = '';
+            setLoading(false);
+          }
+        });
+
+        document.getElementById('btnSampleStu').addEventListener('click', loadSampleStudents);
+        document.getElementById('btnClearStu').addEventListener('click', () => {
+          showConfirm('Clear Student Data', 'Remove all saved student records from this device?', async () => {
+            state.studentData = null;
+            await dbDelete('students');
+            showInlineError('stu', '');
+            renderStudentSummary();
+            renderDynamicFilterOptions();
+            renderStudentResults();
+            showToast('Student data cleared');
+          });
+        });
+
+        const stuInput = document.getElementById('inputStuSearch');
+        const stuClear = document.getElementById('btnClearStuSearch');
+        stuInput.addEventListener('input', (e) => {
+          state.studentSearch.query = e.target.value;
+          stuClear.classList.toggle('hidden', e.target.value.length === 0);
+          state.pagination.stuVisibleCount = PAGE_SIZE;
+          renderStudentResults();
+        });
+        stuClear.addEventListener('click', () => {
+          stuInput.value = '';
+          state.studentSearch.query = '';
+          stuClear.classList.add('hidden');
+          renderStudentResults();
+        });
+
+        document.getElementById('toggleSearchByName').addEventListener('change', (e) => {
+          state.studentSearch.searchByName = e.target.checked;
+          stuInput.placeholder = e.target.checked
+            ? 'Enter student name (partial or full)...'
+            : 'Enter registration number (partial or full)...';
+          state.pagination.stuVisibleCount = PAGE_SIZE;
+          renderStudentResults();
+        });
+
+        document.getElementById('btnLoadMoreStu').addEventListener('click', () => {
+          state.pagination.stuVisibleCount += PAGE_SIZE;
+          renderStudentResults();
+        });
+
+        // Modals
+        document.getElementById('btnCloseStudentModal').addEventListener('click', () => {
+          document.getElementById('studentModal').classList.add('hidden');
+        });
+        document.getElementById('studentModal').addEventListener('click', (e) => {
+          if (e.target.id === 'studentModal') document.getElementById('studentModal').classList.add('hidden');
+        });
+
+        document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          state.confirmCallback = null;
+        });
+        document.getElementById('btnConfirmOk').addEventListener('click', async () => {
+          document.getElementById('confirmModal').classList.add('hidden');
+          if (state.confirmCallback) await state.confirmCallback();
+          state.confirmCallback = null;
+        });
+      }
+
+      async function init() {
+        try {
+          updateControlButtons();
+          wireEvents();
+
+          const [savedTT, savedStu] = await Promise.all([dbGet('timetable'), dbGet('students')]);
+          if (savedTT) state.timetableData = savedTT;
+          if (savedStu) state.studentData = savedStu;
+
+          syncTimeFrameToUploadedFile(false);
+          renderTimetableSummary();
+          renderDynamicFilterOptions();
+          renderTimetableResults();
+          renderFreeRoomsTab();
+          renderStudentSummary();
+          renderStudentResults();
+        } catch (err) {
+          showGlobalError(err && err.message ? err.message : 'Initialization failed');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
